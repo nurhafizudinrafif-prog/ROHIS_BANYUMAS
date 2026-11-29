@@ -24,14 +24,21 @@ function PageContent({ children }) {
 
   useLayoutEffect(() => {
     if (previousPath.current === pathname) return;
+    const from = previousPath.current;
     previousPath.current = pathname;
 
     // Hash links and back/forward visits keep their existing scroll behavior.
     if (!hash && navigationType !== 'POP') window.scrollTo({ top: 0, behavior: 'instant' });
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const animation = page.current.animate?.([{ opacity: 0.42 }, { opacity: 1 }], {
-      duration: 320,
+    const enteringDetail = pathname.startsWith(from + '/');
+    const leavingDetail = from.startsWith(pathname + '/');
+    const slide = enteringDetail || leavingDetail;
+    const animation = page.current.animate?.([
+      { opacity: .42, translate: slide ? (enteringDetail ? '22px 0' : '-22px 0') : 'none' },
+      { opacity: 1, translate: 'none' },
+    ], {
+      duration: slide ? 370 : 300,
       easing: 'cubic-bezier(.16,1,.3,1)',
     });
     return () => animation?.cancel();

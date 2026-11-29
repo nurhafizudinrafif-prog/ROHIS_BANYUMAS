@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
     Image as ImageIcon,
     Video,
@@ -117,6 +118,15 @@ export default function Gallery() {
     const [activeFilter, setActiveFilter] = useState('Semua');
     const [query, setQuery] = useState('');
     const [lightboxIdx, setLightboxIdx] = useState(-1);
+    const photoTransition = useRef(null);
+    const [sharedEntry, setSharedEntry] = useState(null);
+
+    useEffect(() => () => {
+        if (!photoTransition.current) return;
+        photoTransition.current.skipTransition();
+        photoTransition.current = null;
+        delete document.documentElement.dataset.rkPhotoTransition;
+    }, []);
 
     useEffect(() => {
         let mounted = true;
@@ -171,6 +181,42 @@ export default function Gallery() {
         lightboxIdx >= 0 && lightboxIdx < filteredItems.length
             ? filteredItems[lightboxIdx]
             : null;
+
+    function openPhoto(event, index) {
+        if (photoTransition.current) return;
+
+        const source = event.currentTarget.querySelector('.rk-photo-inner > img');
+        if (!document.startViewTransition || !source?.complete || !source.naturalWidth ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setSharedEntry(null);
+            setLightboxIdx(index);
+            return;
+        }
+
+        const root = document.documentElement;
+        source.style.viewTransitionName = 'rk-gallery-photo';
+        root.dataset.rkPhotoTransition = '';
+        const transition = document.startViewTransition(() => {
+            source.style.removeProperty('view-transition-name');
+            if (photoTransition.current !== transition) return;
+            flushSync(() => {
+                setSharedEntry(source.isConnected ? index : null);
+                setLightboxIdx(index);
+            });
+        });
+        photoTransition.current = transition;
+
+        const reset = () => {
+            if (photoTransition.current !== transition) return;
+            photoTransition.current = null;
+            delete root.dataset.rkPhotoTransition;
+            source.style.removeProperty('view-transition-name');
+        };
+        transition.ready.catch(() => {
+            if (photoTransition.current === transition) setSharedEntry(null);
+        });
+        transition.finished.then(reset, reset);
+    }
 
     const handlePrev = (e) => {
         e.stopPropagation();
@@ -263,7 +309,7 @@ export default function Gallery() {
                                     className={`rk-gallery-tile ${
                                         idx === 0 ? 'rk-gallery-tile--featured' : ''
                                     }`}
-                                    onClick={() => setLightboxIdx(idx)}
+                                    onClick={(event) => openPhoto(event, idx)}
                                 >
                                     <FramedPhoto
                                         src={item.image}
@@ -364,6 +410,7 @@ export default function Gallery() {
 
                     <div
                         className="rk-modal-card rk-lightbox-card"
+                        data-shared-entry={sharedEntry !== null}
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="rk-modal-head">
@@ -394,7 +441,8 @@ export default function Gallery() {
                         <div className="rk-lightbox-media">
                             <img
                                 key={activeLightboxItem.image}
-                                className="rk-motion-content"
+                                className="rk-lightbox-photo-motion"
+                                data-shared-photo={lightboxIdx === sharedEntry}
                                 src={activeLightboxItem.image}
                                 alt={activeLightboxItem.title}
                             />

@@ -57,7 +57,7 @@
   .rk-site :is(.rk-dialog-panel,.rk-modal-card) {
     animation: rk-motion-dialog 320ms var(--rk-motion-ease) both;
   }
-  .rk-site :is(.rk-motion-content,.rk-welcome-portrait,.rk-form-success) {
+  .rk-site :is(.rk-motion-content,.rk-form-success) {
     animation: rk-motion-fade 290ms var(--rk-motion-ease) both;
   }
 
@@ -86,5 +86,67 @@
   @keyframes rk-motion-choice {
     from { filter: brightness(1.15); }
     to { filter: brightness(1); }
+  }
+}
+
+.rk-welcome-flip { min-width: 0; backface-visibility: hidden; }
+
+@media (max-width: 640px) {
+  .rk-site :is(.rk-dialog-backdrop,.rk-modal-backdrop--school) {
+    align-items: flex-end;
+    padding: 14px 0 0;
+  }
+  .rk-site :is(.rk-dialog-panel,.rk-modal-backdrop--school .rk-modal-card) {
+    max-height: calc(100dvh - 66px);
+    border-radius: 24px 24px 0 0;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rk-site .rk-lightbox-card {
+    animation: rk-gallery-zoom 370ms var(--rk-motion-ease) both;
+  }
+  .rk-site .rk-lightbox-photo-motion {
+    animation: rk-gallery-zoom 310ms var(--rk-motion-ease) both;
+  }
+  .rk-site .rk-carousel-stage:not([data-dragging]) {
+    transition: scale 380ms var(--rk-motion-ease), translate 380ms var(--rk-motion-ease);
+  }
+  .rk-showcase:has(.rk-dialog-backdrop) .rk-carousel-stage {
+    scale: .965;
+    translate: 0 8px;
+  }
+
+  @keyframes rk-gallery-zoom {
+    from { opacity: .4; scale: .965; }
+    to { opacity: 1; scale: 1; }
+  }
+
+  @media (max-width: 640px) {
+    .rk-site :is(.rk-dialog-panel,.rk-modal-backdrop--school .rk-modal-card) {
+      animation: rk-motion-sheet 380ms var(--rk-motion-ease) both;
+    }
+  }
+
+  @keyframes rk-motion-sheet {
+    from { opacity: .85; transform: translateY(100%); }
+    to { opacity: 1; transform: none; }
+  }
+
+  html[data-rk-photo-transition] .rk-lightbox-photo-motion { view-transition-name: rk-gallery-photo; }
+  .rk-site :is(.rk-lightbox-card[data-shared-entry="true"],.rk-lightbox-photo-motion[data-shared-photo="true"]) {
+    animation: none;
+  }
+  .rk-site .rk-modal-backdrop:has(.rk-lightbox-card[data-shared-entry="true"]) { animation: none; }
+  html[data-rk-photo-transition]::view-transition { pointer-events: none; }
+  html[data-rk-photo-transition]::view-transition-group(root),
+  html[data-rk-photo-transition]::view-transition-group(rk-gallery-photo) {
+    animation-duration: 390ms;
+    animation-timing-function: cubic-bezier(.2,.8,.2,1);
+  }
+  html[data-rk-photo-transition]::view-transition-image-pair(rk-gallery-photo) {
+    border-radius: 16px;
+    overflow: clip;
   }
 }

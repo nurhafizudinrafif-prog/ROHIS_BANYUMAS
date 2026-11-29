@@ -313,7 +313,7 @@ export default function SchoolDirectory() {
             {/* MODAL PROFIL SEKOLAH */}
             {modalOpen && selectedSchool && (
                 <div
-                    className="rk-modal-backdrop"
+                    className="rk-modal-backdrop rk-modal-backdrop--school"
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="school-modal-title"

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { flushSync } from 'react-dom';
 import {
     ArrowRight,
     School,
@@ -129,6 +130,10 @@ function resetCover(event) {
 export default function Home() {
     const [cms, setCms] = useState(null);
     const [activeLeaderIdx, setActiveLeaderIdx] = useState(0);
+    const leaderPortrait = useRef(null);
+    const leaderMotion = useRef(null);
+
+    useEffect(() => () => leaderMotion.current?.cancel(), []);
 
     useEffect(() => {
         let mounted = true;
@@ -201,9 +206,31 @@ export default function Home() {
         secondaryLink: cms?.homeCta?.secondaryLink || '/schools',
     };
 
-    const handleNextLeader = () => {
-        setActiveLeaderIdx((prev) => (prev + 1) % leaders.length);
-    };
+    function changeLeader(index) {
+        if (index === activeLeaderIdx) return;
+        const portrait = leaderPortrait.current;
+        leaderMotion.current?.cancel();
+
+        if (!portrait?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            setActiveLeaderIdx(index);
+            return;
+        }
+
+        const outgoing = portrait.animate([
+            { transform: 'none' },
+            { transform: 'perspective(1100px) rotateY(-82deg)' },
+        ], { duration: 120, easing: 'ease-in', fill: 'forwards' });
+        leaderMotion.current = outgoing;
+        outgoing.onfinish = () => {
+            if (leaderMotion.current !== outgoing) return;
+            flushSync(() => setActiveLeaderIdx(index));
+            leaderMotion.current = portrait.animate([
+                { transform: 'perspective(1100px) rotateY(82deg)' },
+                { transform: 'none' },
+            ], { duration: 265, easing: 'cubic-bezier(.16,1,.3,1)' });
+            outgoing.cancel();
+        };
+    }
 
     return (
         <div className="rk-page">
@@ -279,20 +306,22 @@ export default function Home() {
 
                         <div className="rk-welcome-grid">
                             <div className="rk-welcome-people">
-                                <FramedPhoto
-                                    key={activeLeader.id}
-                                    className="rk-flow-glass rk-welcome-portrait"
-                                    src={activeLeader.photo}
-                                    alt={activeLeader.name}
-                                    aspectRatio="1 / 1.08"
-                                    captionTitle={activeLeader.name}
-                                    captionSub={activeLeader.role}
-                                    fallback={
-                                        <div className="rk-welcome-monogram" aria-hidden="true">
-                                            {activeLeader.name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('')}
-                                        </div>
-                                    }
-                                />
+                                <div ref={leaderPortrait} className="rk-welcome-flip">
+                                    <FramedPhoto
+                                        key={activeLeader.id}
+                                        className="rk-flow-glass rk-welcome-portrait"
+                                        src={activeLeader.photo}
+                                        alt={activeLeader.name}
+                                        aspectRatio="1 / 1.08"
+                                        captionTitle={activeLeader.name}
+                                        captionSub={activeLeader.role}
+                                        fallback={
+                                            <div className="rk-welcome-monogram" aria-hidden="true">
+                                                {activeLeader.name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('')}
+                                            </div>
+                                        }
+                                    />
+                                </div>
                                 <div
                                     className="rk-welcome-selector"
                                     role="group"
@@ -304,7 +333,7 @@ export default function Home() {
                                             type="button"
                                             aria-pressed={idx === activeLeaderIdx}
                                             aria-controls="sambutan-content"
-                                            onClick={() => setActiveLeaderIdx(idx)}
+                                            onClick={() => changeLeader(idx)}
                                         >
                                             {leader.role}
                                         </button>
@@ -330,7 +359,7 @@ export default function Home() {
 
                                 <footer className="rk-welcome-actions">
                                     <Link to="/about#pengurus">Kenali pengurus</Link>
-                                    <button type="button" className="rk-btn-primary" onClick={handleNextLeader}>
+                                    <button type="button" className="rk-btn-primary" onClick={() => changeLeader((activeLeaderIdx + 1) % leaders.length)}>
                                         <span>Sambutan berikutnya</span>
                                         <ArrowRight size={16} aria-hidden="true" />
                                     </button>
