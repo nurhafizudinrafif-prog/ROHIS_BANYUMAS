@@ -192,7 +192,6 @@ export default function Home() {
         DEFAULT_ABOUT_SUMMARY.image
     );
 
-    const newsList = Array.isArray(cms?.newsList) ? cms.newsList : [];
     const eventsList = Array.isArray(cms?.events) ? cms.events : [];
 
     const ctaData = {
@@ -410,22 +409,7 @@ export default function Home() {
                 </section>
             </div>
 
-            {/* 6. CUPLIKAN BERITA TERKINI (CAROUSEL 3 KARTU) */}
-            <FeatureCarousel
-                id="berita-terkini"
-                variant="news"
-                eyebrow={cms?.sectionHeaders?.news?.tag || "Kabar dari ROKABA"}
-                title={cms?.sectionHeaders?.news?.title || 'Berita & cerita kegiatan'}
-                description={
-                    cms?.sectionHeaders?.news?.description ||
-                    'Dokumentasi kegiatan, rilis organisasi, dan cerita kolaborasi pelajar Muslim di Kabupaten Banyumas.'
-                }
-                ctaHref="/berita"
-                ctaLabel={cms?.sectionHeaders?.news?.linkText || 'Semua berita'}
-                items={newsList}
-            />
-
-            {/* 7. CUPLIKAN AGENDA & KAJIAN (CAROUSEL 3 KARTU) */}
+            {/* 6. CUPLIKAN AGENDA & KAJIAN (CAROUSEL 3 KARTU) */}
             <FeatureCarousel
                 id="agenda-terdekat"
                 variant="agenda"
@@ -435,12 +419,12 @@ export default function Home() {
                     cms?.sectionHeaders?.events?.description ||
                     'Ikuti kajian pelajar, pelatihan kepemimpinan, musyawarah kerja, dan aksi kolaborasi terdekat.'
                 }
-                ctaHref="/berita#agenda"
+                ctaHref="/agenda"
                 ctaLabel={cms?.sectionHeaders?.events?.linkText || 'Lihat kalender agenda'}
                 items={eventsList}
             />
 
-            {/* 8. PENUTUP / AJAKAN KOLABORASI */}
+            {/* 7. PENUTUP / AJAKAN KOLABORASI */}
             <section className="rk-section">
                 <div className="rk-container">
                     <SoftCard className="rk-cta-card">

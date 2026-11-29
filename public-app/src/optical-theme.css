@@ -280,7 +280,6 @@
   .rk-site .rk-member-toolbar { padding: 16px; }
   .rk-site .rk-member-grid { grid-template-columns: minmax(0,1fr); }
 }
-.rk-site #sorotan-berita { padding-top: 0; }
 .rk-site .rk-ambient-foliage--left { left: -240px; opacity: .23; }
 .rk-site .rk-ambient-foliage--right { right: -310px; opacity: .15; }
 .rk-site .rk-ambient-light--sage { opacity: .55; }

@@ -9,14 +9,14 @@ import {
     Image,
     House,
     Users,
-    Newspaper,
+    CalendarDays,
     Mail,
 } from 'lucide-react';
 
 const PRIMARY_ITEMS = [
     { path: '/', matchPaths: ['/'], label: 'Beranda', icon: House },
     { path: '/about', matchPaths: ['/about', '/tentang'], label: 'Tentang', icon: Users },
-    { path: '/berita', matchPaths: ['/berita'], label: 'Berita & Agenda', icon: Newspaper },
+    { path: '/agenda', matchPaths: ['/agenda'], label: 'Agenda', icon: CalendarDays },
     { path: '/articles', matchPaths: ['/articles', '/artikel'], label: 'Artikel', icon: BookOpen },
     { path: '/gallery', matchPaths: ['/gallery', '/galeri'], label: 'Galeri Dokumentasi', icon: Image },
 ];

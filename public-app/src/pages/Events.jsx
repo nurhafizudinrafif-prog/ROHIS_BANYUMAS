@@ -12,6 +12,7 @@ import {
     ArrowRight,
 } from 'lucide-react';
 import { getDriveImageUrl } from '../services/cmsService';
+import { useData } from '../context/DataContext';
 import FeatureCarousel from '../components/FeatureCarousel';
 import {
     Eyebrow,
@@ -112,7 +113,8 @@ function getShortDate(dateStr = '', idx = 0) {
     return DEFAULT_EVENTS[idx % DEFAULT_EVENTS.length]?.shortDate || 'Agenda';
 }
 
-export default function AgendaSection({ cmsEvents }) {
+export default function Events() {
+    const { events: cmsEvents } = useData();
     const [category, setCategory] = useState('Semua');
     const [viewMode, setViewMode] = useState('all'); // 'all' | 'list'
     const [selectedEventId, setSelectedEventId] = useState(null);
@@ -157,14 +159,14 @@ export default function AgendaSection({ cmsEvents }) {
     }, [filteredEvents, events, selectedEventId]);
 
     return (
-        <section id="agenda" className="rk-agenda-section" data-scene="agenda" aria-labelledby="agenda-heading">
+        <section id="agenda" className="rk-page rk-agenda-section" data-scene="agenda" aria-labelledby="agenda-heading">
             {/* 1. HEADER & FILTER BAR */}
             <section className="rk-hero-section" style={{ paddingBottom: 16 }}>
                 <div className="rk-container">
                     <div className="rk-section-head">
                         <div>
                             <Eyebrow>Kalender Kegiatan</Eyebrow>
-                            <h2 className="rk-section-title" id="agenda-heading">Agenda & Kajian</h2>
+                            <h1 className="rk-section-title" id="agenda-heading">Agenda & Kajian</h1>
                             <p className="rk-page-lead" style={{ marginTop: 10 }}>
                                 Jadwal kajian pelajar, musyawarah, pelatihan, dan kegiatan
                                 bersama ROHIS Kabupaten Banyumas.

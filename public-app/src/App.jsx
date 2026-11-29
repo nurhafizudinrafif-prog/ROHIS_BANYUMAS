@@ -5,8 +5,7 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import Home from './pages/Home';
 import About from './pages/About';
-import News from './pages/News';
-import NewsDetail from './pages/NewsDetail';
+import Events from './pages/Events';
 import Articles from './pages/Articles';
 import ArticleDetail from './pages/ArticleDetail';
 import Gallery from './pages/Gallery';
@@ -63,8 +62,7 @@ export default function App() {
                   <Route path="/" element={<Home />} />
                   <Route path="/about" element={<About />} />
                   <Route path="/schools" element={<SchoolDirectory />} />
-                  <Route path="/berita" element={<News />} />
-                  <Route path="/berita/:slug" element={<NewsDetail />} />
+                  <Route path="/agenda" element={<Events />} />
                   <Route path="/articles" element={<Articles />} />
                   <Route path="/articles/:slug" element={<ArticleDetail />} />
                   <Route path="/gallery" element={<Gallery />} />
@@ -73,12 +71,12 @@ export default function App() {
                   <Route path="/library" element={<Navigate to="/" replace />} />
 
                   {/* Backward-compatible URLs */}
-                  <Route path="/news" element={<Navigate to="/berita" replace />} />
+                  <Route path="/berita/*" element={<Navigate to="/agenda" replace />} />
+                  <Route path="/news/*" element={<Navigate to="/agenda" replace />} />
                   <Route path="/tentang" element={<Navigate to="/about" replace />} />
                   <Route path="/programs" element={<Navigate to="/about#program" replace />} />
                   <Route path="/program" element={<Navigate to="/about#program" replace />} />
-                  <Route path="/events" element={<Navigate to="/berita#agenda" replace />} />
-                  <Route path="/agenda" element={<Navigate to="/berita#agenda" replace />} />
+                  <Route path="/events" element={<Navigate to="/agenda" replace />} />
                   <Route path="/artikel" element={<Articles />} />
                   <Route path="/artikel/:slug" element={<ArticleDetail />} />
                   <Route path="/anggota" element={<Navigate to="/schools" replace />} />

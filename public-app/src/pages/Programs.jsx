@@ -231,7 +231,7 @@ export default function Programs({ cms }) {
                             </ul>
 
                             <div style={{ marginTop: 22 }}>
-                                <PrimaryButton to="/berita#agenda">
+                                <PrimaryButton to="/agenda">
                                     <span>Lihat kegiatan</span>
                                     <ArrowRight size={16} />
                                 </PrimaryButton>
@@ -349,7 +349,7 @@ export default function Programs({ cms }) {
                         </div>
 
                         <div className="rk-flagship-banner-right">
-                            <PrimaryButton to="/berita#agenda">
+                            <PrimaryButton to="/agenda">
                                 <span>Lihat agenda</span>
                                 <ArrowRight size={16} />
                             </PrimaryButton>
