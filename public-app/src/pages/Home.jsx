@@ -397,7 +397,7 @@ export default function Home() {
 
                                 <div className="rk-profile-actions">
                                     <PrimaryButton to="/about">
-                                        <span>Pelajari profil & linimasa</span>
+                                        <span>Pelajari profil ROKABA</span>
                                         <ArrowRight size={16} aria-hidden="true" />
                                     </PrimaryButton>
                                     <SecondaryButton to="/about#pengurus">
