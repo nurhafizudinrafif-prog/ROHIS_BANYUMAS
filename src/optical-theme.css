@@ -963,9 +963,13 @@
   .rk-home-cover .rk-hero-actions a { min-height: 44px; font-size: .8rem; }
   .rk-site .rk-home-cover .rk-hero-actions .rk-btn-primary { padding-inline: 12px; }
   .rk-home-cover .rk-hero-grid { border-radius: 20px; padding-inline: 12px; }
-  .rk-site .rk-home-cover .rk-glass-caption { --caption-inset: 9px; padding: 8px 11px; }
-  .rk-home-cover .rk-glass-caption strong { font-size: .73rem; }
-  .rk-home-cover .rk-glass-caption span { font-size: .66rem; }
+  .rk-site .rk-home-cover .rk-hero-visual .rk-glass-caption {
+    --caption-inset: 7px;
+    padding: 5px 9px;
+    border-radius: 11px;
+  }
+  .rk-site .rk-hero-visual .rk-glass-caption strong { font-size: .75rem; line-height: 1.2; }
+  .rk-site .rk-hero-visual .rk-glass-caption span { font-size: .6875rem; line-height: 1.2; }
   .rk-site .rk-home-cover .rk-stats-capsule-icon { width: 19px; }
   .rk-site .rk-member-card { display: grid; grid-template-columns: 90px minmax(0,1fr); align-items: center; gap: 14px; }
   .rk-member-card .rk-member-avatar { aspect-ratio: 4/5; }
