@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
     Users,
     Sparkles,
@@ -10,8 +10,8 @@ import {
     Award,
     Compass,
     Heart,
-    ChevronDown,
-    ChevronRight,
+    Maximize2,
+    X,
 } from 'lucide-react';
 import {
     Eyebrow,
@@ -148,141 +148,179 @@ const RBC_COMPETITIONS = [
     'CCAI',
 ];
 
-function DivisionPrograms({ divisions }) {
-    const [openId, setOpenId] = useState(divisions[0].id);
-    const gridRef = useRef(null);
-    const openPanel = useRef(null);
-    const origin = useRef(null);
-    const baseId = useId();
-
-    useLayoutEffect(() => {
-        const from = origin.current;
-        origin.current = null;
-        const panel = openPanel.current;
-        if (!from || !panel?.animate) return;
-        const to = panel.getBoundingClientRect();
-        if (!to.width || !to.height) return;
-
-        const bloom = panel.animate([
-            {
-                transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
-                opacity: .42,
-            },
-            { transform: 'none', opacity: 1 },
-        ], { duration: 490, easing: 'cubic-bezier(.2,.82,.2,1)' });
-        const content = panel.querySelector('.rk-division-detail').animate([
-            { opacity: 0, transform: 'translateY(8px)' },
-            { opacity: 0, transform: 'translateY(8px)', offset: .34 },
-            { opacity: 1, transform: 'none' },
-        ], { duration: 490, easing: 'ease-out' });
-        return () => { bloom.cancel(); content.cancel(); };
-    }, [openId]);
-
-    useEffect(() => {
-        const grid = gridRef.current;
-        const touchMotion = window.matchMedia('(hover: none) and (prefers-reduced-motion: no-preference)');
-        let frame = 0;
-        const update = () => {
-            frame = 0;
-            const panel = openPanel.current;
-            if (!panel || !touchMotion.matches) return;
-            const bounds = panel.getBoundingClientRect();
-            const distance = (bounds.top + bounds.height / 2) / window.innerHeight - .5;
-            grid.style.setProperty('--division-scroll-y', `${Math.max(-16, Math.min(16, distance * 32))}px`);
-        };
-        const schedule = () => {
-            if (touchMotion.matches && !frame) frame = requestAnimationFrame(update);
-        };
-        window.addEventListener('scroll', schedule, { passive: true });
-        window.addEventListener('resize', schedule);
-        touchMotion.addEventListener('change', schedule);
-        schedule();
-        return () => {
-            window.removeEventListener('scroll', schedule);
-            window.removeEventListener('resize', schedule);
-            touchMotion.removeEventListener('change', schedule);
-            cancelAnimationFrame(frame);
-        };
-    }, [openId]);
-
-    function selectDivision(event, id) {
-        if (id === openId) return;
-        if (window.matchMedia('(min-width: 801px) and (prefers-reduced-motion: no-preference)').matches) {
-            origin.current = event.currentTarget.getBoundingClientRect();
-        }
-        setOpenId(id);
-    }
-
-    function moveLight(event) {
-        if (event.pointerType !== 'mouse' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
-        const panel = event.currentTarget;
-        const bounds = panel.getBoundingClientRect();
-        panel.style.setProperty('--division-light-x', `${(event.clientX - bounds.left - bounds.width / 2) * .045}px`);
-        panel.style.setProperty('--division-light-y', `${(event.clientY - bounds.top - bounds.height / 2) * .055}px`);
-    }
-
-    function resetLight(event) {
-        event.currentTarget.style.removeProperty('--division-light-x');
-        event.currentTarget.style.removeProperty('--division-light-y');
-    }
-
+function DivisionContent({ division, titleId }) {
+    const Icon = division.icon;
     return (
-        <div ref={gridRef} className="rk-division-grid">
-            {divisions.map(({ id, code, name, summary, programs, icon: Icon }, index) => {
-                const isOpen = openId === id;
-                const buttonId = `${baseId}-${id}`;
-                const panelId = `${buttonId}-detail`;
-                return (
-                    <div key={id} className="rk-division-item" style={{ '--division-row': index + 1 }}>
-                        <button
-                            id={buttonId}
-                            type="button"
-                            className="rk-division-toggle"
-                            aria-expanded={isOpen}
-                            aria-controls={panelId}
-                            onClick={(event) => selectDivision(event, id)}
-                        >
-                            <span className="rk-division-icon"><Icon size={22} aria-hidden="true" /></span>
-                            <span>{code}</span>
-                            <ChevronRight size={18} className="rk-division-arrow" aria-hidden="true" />
-                            <ChevronDown size={18} className="rk-division-chevron" aria-hidden="true" />
-                        </button>
-                        <div
-                            id={panelId}
-                            className="rk-division-panel"
-                            ref={isOpen ? openPanel : null}
-                            role="region"
-                            aria-labelledby={buttonId}
-                            inert={!isOpen}
-                            onPointerMove={moveLight}
-                            onPointerLeave={resetLight}
-                        >
-                            <div className="rk-division-clip">
-                                <div className="rk-division-detail">
-                                    <div className="rk-division-detail-head">
-                                        <span className="rk-division-icon"><Icon size={29} aria-hidden="true" /></span>
-                                        <div>
-                                            <h3>{name}</h3>
-                                        </div>
-                                    </div>
-                                    <p className="rk-division-summary">{summary}</p>
-                                    <ul className="rk-division-list">
-                                        {programs.map((program) => (
-                                            <li key={program}>
-                                                <CheckCircle2 size={17} aria-hidden="true" />
-                                                <span>{program}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                );
-            })}
+        <div className="rk-division-detail">
+            <div className="rk-division-detail-head">
+                <span className="rk-division-icon"><Icon size={29} aria-hidden="true" /></span>
+                <h3 id={titleId}>{division.name}</h3>
+            </div>
+            <p className="rk-division-summary">{division.summary}</p>
+            <ul className="rk-division-list">
+                {division.programs.map((program) => (
+                    <li key={program}>
+                        <CheckCircle2 size={17} aria-hidden="true" />
+                        <span>{program}</span>
+                    </li>
+                ))}
+            </ul>
         </div>
     );
 }
+
+const divisionMotion = '(prefers-reduced-motion: no-preference)';
+
+function divisionCardTransform(card, panel) {
+    return 'translate(' + (card.left - panel.left) + 'px,' + (card.top - panel.top) + 'px) ' +
+        'scale(' + (card.width / panel.width) + ',' + (card.height / panel.height) + ')';
+}
+
+function DivisionDialog({ division, trigger, onDismiss }) {
+    const dialogRef = useRef(null);
+    const surfaceRef = useRef(null);
+    const lightRef = useRef(null);
+    const titleId = useId();
+
+    useLayoutEffect(() => {
+        const dialog = dialogRef.current;
+        const root = document.documentElement;
+        const { overflowY, scrollbarGutter } = root.style;
+        root.style.scrollbarGutter = 'stable';
+        root.style.overflowY = 'hidden';
+        dialog.showModal();
+        if (dialog.animate && window.matchMedia(divisionMotion).matches) {
+            dialog.animate([
+                { transform: divisionCardTransform(trigger.getBoundingClientRect(), dialog.getBoundingClientRect()), opacity: .7 },
+                { transform: 'none', opacity: 1 },
+            ], { duration: 560, easing: 'cubic-bezier(.18,.84,.24,1)' });
+            surfaceRef.current.animate([
+                { opacity: 0, transform: 'translateY(22px)' },
+                { opacity: 0, transform: 'translateY(22px)', offset: .27 },
+                { opacity: 1, transform: 'none' },
+            ], { duration: 560, easing: 'ease-out' });
+            lightRef.current.animate([
+                { transform: 'translate(-82px,55px)' },
+                { transform: 'none' },
+            ], { duration: 770, easing: 'cubic-bezier(.18,.84,.24,1)' });
+        }
+
+        return () => {
+            dialog.getAnimations?.({ subtree: true }).forEach((animation) => animation.cancel());
+            if (dialog.open) dialog.close();
+            root.style.overflowY = overflowY;
+            root.style.scrollbarGutter = scrollbarGutter;
+            if (trigger.isConnected) trigger.focus({ preventScroll: true });
+        };
+    }, [trigger]);
+
+    function dismiss() {
+        const dialog = dialogRef.current;
+        if (dialog.hasAttribute('data-closing')) return;
+        if (!dialog.animate || !window.matchMedia(divisionMotion).matches || !trigger.isConnected) {
+            onDismiss();
+            return;
+        }
+
+        const style = getComputedStyle(dialog);
+        const from = { transform: style.transform, opacity: style.opacity };
+        dialog.getAnimations().forEach((animation) => animation.cancel());
+        const to = divisionCardTransform(trigger.getBoundingClientRect(), dialog.getBoundingClientRect());
+        dialog.dataset.closing = '';
+        const animation = dialog.animate([from, { transform: to, opacity: .62 }], {
+            duration: 410,
+            easing: 'cubic-bezier(.4,0,.25,1)',
+            fill: 'forwards',
+        });
+        animation.onfinish = onDismiss;
+    }
+
+    function moveLight(event) {
+        if (!window.matchMedia(divisionMotion).matches) return;
+        const dialog = event.currentTarget;
+        const bounds = dialog.getBoundingClientRect();
+        const x = (event.clientX - bounds.left - bounds.width / 2) * .065;
+        const y = (event.clientY - bounds.top - bounds.height / 2) * .075;
+        dialog.style.setProperty('--division-light-x', Math.max(-40, Math.min(40, x)) + 'px');
+        dialog.style.setProperty('--division-light-y', Math.max(-32, Math.min(32, y)) + 'px');
+    }
+
+    function resetLight(event) {
+        const dialog = event.currentTarget;
+        dialog.style.removeProperty('--division-light-x');
+        dialog.style.removeProperty('--division-light-y');
+    }
+
+    return (
+        <dialog
+            ref={dialogRef}
+            className="rk-division-dialog"
+            aria-labelledby={titleId}
+            onCancel={(event) => { event.preventDefault(); dismiss(); }}
+            onClick={(event) => {
+                if (event.target !== event.currentTarget) return;
+                const bounds = event.currentTarget.getBoundingClientRect();
+                if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                    event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss();
+            }}
+            onPointerMove={moveLight}
+            onPointerLeave={resetLight}
+            onPointerCancel={resetLight}
+        >
+            <div ref={lightRef} className="rk-division-parallax" aria-hidden="true" />
+            <div className="rk-division-dialog-bar">
+                <span>{division.code}</span>
+                <button type="button" className="rk-division-close" aria-label="Tutup rincian divisi" onClick={dismiss} autoFocus>
+                    <X size={23} aria-hidden="true" />
+                </button>
+            </div>
+            <div
+                ref={surfaceRef}
+                className="rk-division-dialog-scroll"
+                onScroll={(event) => {
+                    const distance = Math.min(event.currentTarget.scrollTop * .24, 36);
+                    dialogRef.current.style.setProperty('--division-scroll-y', distance + 'px');
+                }}
+            >
+                <DivisionContent division={division} titleId={titleId} />
+            </div>
+        </dialog>
+    );
+}
+
+function DivisionPrograms({ divisions }) {
+    const [selectedId, setSelectedId] = useState(divisions[0].id);
+    const [trigger, setTrigger] = useState(null);
+    const selected = divisions.find((division) => division.id === selectedId) || divisions[0];
+
+    return (
+        <div className="rk-division-grid">
+            {divisions.map(({ id, code, icon: Icon }, index) => (
+                <button
+                    key={id}
+                    type="button"
+                    className="rk-division-toggle"
+                    style={{ '--division-row': index + 1 }}
+                    data-selected={selectedId === id}
+                    aria-haspopup="dialog"
+                    onClick={(event) => {
+                        setSelectedId(id);
+                        setTrigger(event.currentTarget);
+                    }}
+                >
+                    <span className="rk-division-icon"><Icon size={22} aria-hidden="true" /></span>
+                    <span>{code}</span>
+                    <Maximize2 size={17} aria-hidden="true" />
+                </button>
+            ))}
+            <div className="rk-division-panel">
+                <DivisionContent division={selected} />
+            </div>
+            {trigger && <DivisionDialog division={selected} trigger={trigger} onDismiss={() => setTrigger(null)} />}
+        </div>
+    );
+}
+
 
 export default function Programs({ cms }) {
     const [activePillar, setActivePillar] = useState('pembinaan');
