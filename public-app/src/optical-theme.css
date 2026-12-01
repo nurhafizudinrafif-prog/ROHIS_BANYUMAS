@@ -1182,3 +1182,26 @@
   .rk-site .rk-member-card-body { margin: 0; gap: 7px; }
   .rk-site .rk-member-school { padding-bottom: 0; }
 }
+
+/* Keep the glass rims on touch screens without live SVG displacement during scroll. */
+@media (max-width: 800px), (pointer: coarse) {
+  .rk-site .rk-navbar {
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .rk-site :is(.rk-member-card,.rk-member-toolbar)::after,
+  .rk-site .rk-home-flow .rk-flow-glass::before,
+  .rk-site .rk-carousel-media .rk-photo-frame::after,
+  .rk-site .rk-carousel-glass,
+  .rk-site .rk-home-cover .rk-stats-capsule-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .rk-site .rk-member-toolbar,
+  .rk-site .rk-mobile-drawer {
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .rk-site .rk-caption-lens { filter: none; }
+  .rk-division-dialog::backdrop { backdrop-filter: none; }
+}

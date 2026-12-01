@@ -319,10 +319,9 @@
   .rk-carousel-card--previous .rk-carousel-body { padding-inline-end: 39%; }
   .rk-carousel-card--next .rk-carousel-body { padding-inline-start: 39%; }
 }
-@media (max-width: 640px) {
-  .rk-ambient-foliage { width: 145vw; filter: blur(6px); }
-  .rk-ambient-foliage--left { left: -230px; top: -70px; opacity: .14; }
-  .rk-ambient-foliage--right { right: -330px; bottom: -100px; opacity: .08; }
+@media (max-width: 800px), (pointer: coarse) {
+  .rk-ambient-foliage { display: none; }
+  .rk-ambient .rk-ambient-light { inset: 0; transform: none; transition-property: opacity; }
 }
 
 @media (prefers-reduced-motion: reduce) {

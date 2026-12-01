@@ -8,6 +8,15 @@ import {
 import { normalizeTeamData } from '../components/ui/SoftUI';
 import { localDocumentationPhoto } from './documentationPhotos';
 
+let publicDataRequest;
+
+export function fetchPublicData() {
+    if (!publicDataRequest) {
+        publicDataRequest = fetchAllData().finally(() => { publicDataRequest = undefined; });
+    }
+    return publicDataRequest;
+}
+
 export function getDriveImageUrl(raw = '') {
     if (!raw) return '';
     if (typeof raw !== 'string') return '';
@@ -62,7 +71,7 @@ function mapRawToCmsShape(source = {}) {
 
 export async function fetchCmsData() {
     try {
-        const all = await fetchAllData();
+        const all = await fetchPublicData();
         return mapRawToCmsShape(all || fallbackData);
     } catch {
         return mapRawToCmsShape(fallbackData);

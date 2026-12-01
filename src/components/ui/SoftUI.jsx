@@ -8,7 +8,6 @@ import {
   getDriveThumbnailUrl,
   parseImageUrl,
 } from '@shared/services/mediaHelper.js';
-import logo from '../../assets/logo.png';
 import { localDocumentationPhoto } from '../../services/documentationPhotos';
 
 /**
@@ -205,6 +204,7 @@ export function SmartImage({
     : [parseImageUrl(normalizedSrc)].filter(Boolean);
 
   const activeUrl = candidates[tier] || '';
+  const hasResponsiveHero = /^\/documentation\/(?:01-kebersamaan|hero)\.jpg$/.test(activeUrl);
 
   useEffect(() => {
     setTier(0);
@@ -234,7 +234,7 @@ export function SmartImage({
         }}
       >
         <img
-          src={logo}
+          src="/logo-icon.png"
           alt=""
           style={{ width: '44px', height: '44px', objectFit: 'contain' }}
         />
@@ -248,8 +248,12 @@ export function SmartImage({
   return (
     <img
       src={activeUrl}
+      srcSet={hasResponsiveHero ? `/documentation/01-kebersamaan-800.jpg 800w, /documentation/01-kebersamaan-1120.jpg 1120w, ${activeUrl} 1600w` : undefined}
+      sizes={hasResponsiveHero ? '(max-width: 640px) calc(100vw - 72px), (max-width: 820px) calc(100vw - 100px), 650px' : undefined}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager && alt ? 'high' : undefined}
+      decoding={eager ? undefined : 'async'}
       referrerPolicy="no-referrer"
       className={className}
       style={style}

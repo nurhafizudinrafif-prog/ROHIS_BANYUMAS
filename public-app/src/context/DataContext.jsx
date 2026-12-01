@@ -1,7 +1,8 @@
 // DataContext - Centralized State Management with Cloud Sync
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { fetchData, saveData, fetchAllData } from '@shared/services/cloudSync.js';
+import { fetchData, saveData } from '@shared/services/cloudSync.js';
 import { fallbackData } from '@shared/data/fallback.js';
+import { fetchPublicData } from '../services/cmsService';
 
 const DataContext = createContext(null);
 
@@ -34,7 +35,7 @@ export function DataProvider({ children }) {
     setLoading(true);
     setError(null);
     try {
-      const allData = await fetchAllData();
+      const allData = await fetchPublicData();
       setData({
         home: allData['rokaba:home'] || fallbackData['rokaba:home'],
         news: allData['rokaba:news'] || fallbackData['rokaba:news'] || [],
