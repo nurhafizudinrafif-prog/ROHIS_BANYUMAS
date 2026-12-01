@@ -7,7 +7,6 @@ import {
     HeartHandshake,
     CheckCircle2,
     ArrowRight,
-    Award,
     Compass,
     Heart,
     Maximize2,
@@ -138,14 +137,6 @@ const DEFAULT_DIVISIONS = [
         ],
         icon: HeartHandshake,
     },
-];
-
-const RBC_COMPETITIONS = [
-    "Da'i Muda",
-    'MTQ',
-    'Nasyid',
-    'Poster Dakwah',
-    'CCAI',
 ];
 
 function DivisionContent({ division, titleId }) {
@@ -457,44 +448,6 @@ export default function Programs({ cms }) {
                         </p>
                     </div>
                     <DivisionPrograms divisions={divisions} />
-                </div>
-            </section>
-
-            {/* 3. SOROTAN KEGIATAN BESAR (RBC x PECETIKAH BANNER) */}
-            <section className="rk-section">
-                <div className="rk-container">
-                    <SoftCard className="rk-flagship-banner-v3">
-                        <div className="rk-flagship-banner-left">
-                            <div className="rk-flagship-banner-title-row">
-                                <span className="rk-service-icon-badge rk-service-icon-badge--lg">
-                                    <Award size={22} />
-                                </span>
-                                <div>
-                                    <Eyebrow>Sorotan Kegiatan Tahunan</Eyebrow>
-                                    <h2 style={{ marginTop: 6 }}>RBC × PECETIKAH</h2>
-                                </div>
-                            </div>
-                            <p className="rk-flagship-banner-desc">
-                                Ruang syiar, kompetisi sehat, dan kolaborasi karya pelajar
-                                Muslim se-Kabupaten Banyumas.
-                            </p>
-                            <div className="rk-flagship-pills-row">
-                                {RBC_COMPETITIONS.map((comp) => (
-                                    <span key={comp} className="rk-flagship-comp-pill">
-                                        <Sparkles size={13} />
-                                        <span>{comp}</span>
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="rk-flagship-banner-right">
-                            <PrimaryButton to="/agenda">
-                                <span>Lihat agenda</span>
-                                <ArrowRight size={16} />
-                            </PrimaryButton>
-                        </div>
-                    </SoftCard>
                 </div>
             </section>
         </section>

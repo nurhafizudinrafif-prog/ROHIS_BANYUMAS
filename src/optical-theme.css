@@ -67,7 +67,7 @@
 .rk-site :is(.rk-btn-primary,.rk-btn-secondary,.rk-filter-pill,.rk-carousel-arrow,.rk-mobile-toggle,.rk-members-filters button) {
   outline-offset: 4px;
 }
-.rk-site :is(.rk-btn-secondary,.rk-filter-pill:not(.is-active),.rk-glass-chip,.rk-sambutan-top-pill,.rk-flagship-comp-pill,.rk-members-filters button:not([aria-pressed="true"])) {
+.rk-site :is(.rk-btn-secondary,.rk-filter-pill:not(.is-active),.rk-glass-chip,.rk-sambutan-top-pill,.rk-members-filters button:not([aria-pressed="true"])) {
   background: linear-gradient(135deg,#ffffffa6,#d9e5c680 65%,#ffffff70);
   border: 1px solid #fffffff2;
   box-shadow: var(--rk-shadow-pill);
