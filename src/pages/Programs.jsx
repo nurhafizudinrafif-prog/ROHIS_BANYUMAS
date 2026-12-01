@@ -178,6 +178,7 @@ function divisionCardTransform(card, panel) {
 
 function DivisionDialog({ division, trigger, onDismiss }) {
     const dialogRef = useRef(null);
+    const barRef = useRef(null);
     const surfaceRef = useRef(null);
     const lightRef = useRef(null);
     const titleId = useId();
@@ -223,21 +224,39 @@ function DivisionDialog({ division, trigger, onDismiss }) {
         }
 
         const style = getComputedStyle(dialog);
-        const from = { transform: style.transform, opacity: style.opacity };
+        const from = {
+            transform: style.transform,
+            opacity: style.opacity,
+            easing: 'cubic-bezier(.28,.64,.25,1)',
+        };
+        const backdropOpacity = getComputedStyle(dialog, '::backdrop').opacity;
         dialog.getAnimations().forEach((animation) => animation.cancel());
         const to = divisionCardTransform(trigger.getBoundingClientRect(), dialog.getBoundingClientRect());
+        dialog.style.setProperty('--division-backdrop-opacity', backdropOpacity);
         dialog.dataset.closing = '';
-        const animation = dialog.animate([from, { transform: to, opacity: .62 }], {
-            duration: 410,
-            easing: 'cubic-bezier(.4,0,.25,1)',
-            fill: 'forwards',
-        });
+
+        for (const part of [barRef.current, surfaceRef.current]) {
+            const style = getComputedStyle(part);
+            const visible = { transform: style.transform, opacity: style.opacity };
+            part.getAnimations().forEach((animation) => animation.cancel());
+            part.animate([visible, { transform: 'translateY(5px)', opacity: 0 }], {
+                duration: 180,
+                easing: 'ease-out',
+                fill: 'forwards',
+            });
+        }
+
+        const animation = dialog.animate([
+            from,
+            { transform: to, opacity: .46, offset: .76, easing: 'ease-out' },
+            { transform: to, opacity: 0 },
+        ], { duration: 540, fill: 'forwards' });
         animation.onfinish = onDismiss;
     }
 
     function moveLight(event) {
-        if (!window.matchMedia(divisionMotion).matches) return;
         const dialog = event.currentTarget;
+        if (dialog.hasAttribute('data-closing') || !window.matchMedia(divisionMotion).matches) return;
         const bounds = dialog.getBoundingClientRect();
         const x = (event.clientX - bounds.left - bounds.width / 2) * .065;
         const y = (event.clientY - bounds.top - bounds.height / 2) * .075;
@@ -268,7 +287,7 @@ function DivisionDialog({ division, trigger, onDismiss }) {
             onPointerCancel={resetLight}
         >
             <div ref={lightRef} className="rk-division-parallax" aria-hidden="true" />
-            <div className="rk-division-dialog-bar">
+            <div ref={barRef} className="rk-division-dialog-bar">
                 <span>{division.code}</span>
                 <button type="button" className="rk-division-close" aria-label="Tutup rincian divisi" onClick={dismiss} autoFocus>
                     <X size={23} aria-hidden="true" />

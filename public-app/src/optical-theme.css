@@ -979,13 +979,13 @@
   .rk-division-toggle:active { scale: .985; }
   .rk-division-parallax { transition: translate 245ms ease-out; }
   .rk-division-dialog::backdrop { animation: rk-division-backdrop 420ms ease both; }
-  .rk-division-dialog[data-closing]::backdrop { animation: rk-division-backdrop-out 380ms ease both; }
+  .rk-division-dialog[data-closing]::backdrop { animation: rk-division-backdrop-out 400ms ease-out both; }
   @keyframes rk-division-backdrop {
     from { opacity: 0; }
     to { opacity: 1; }
   }
   @keyframes rk-division-backdrop-out {
-    from { opacity: 1; }
+    from { opacity: var(--division-backdrop-opacity,1); }
     to { opacity: 0; }
   }
 }
