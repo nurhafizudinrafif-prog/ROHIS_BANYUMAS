@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -139,6 +140,7 @@ export default function FeatureCarousel({
         onSelect ? onSelect(item) : setSelectedEvent(item);
 
     const finishGesture = (stage) => {
+        if (gesture.current?.frame) cancelAnimationFrame(gesture.current.frame);
         gesture.current = null;
         delete stage.dataset.dragging;
         stage.style.removeProperty('--drag-x');
@@ -213,6 +215,7 @@ export default function FeatureCarousel({
                                     x: event.clientX,
                                     y: event.clientY,
                                     horizontal: false,
+                                    frame: 0,
                                 };
                             }}
                             onPointerMove={(event) => {
@@ -228,26 +231,35 @@ export default function FeatureCarousel({
                                     }
                                     if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(dy) * 1.3) return;
                                     start.horizontal = true;
+                                    start.limit = stage.clientWidth * .22;
                                     dragged.current = true;
                                     stage.setPointerCapture(event.pointerId);
                                     stage.dataset.dragging = 'true';
                                 }
-                                const limit = stage.clientWidth * .22;
-                                const offset = Math.max(-limit, Math.min(dx * .7, limit));
-                                stage.style.setProperty('--drag-x', `${offset}px`);
+                                start.offset = Math.max(-start.limit, Math.min(dx * .8, start.limit));
+                                if (start.frame) return;
+                                start.frame = requestAnimationFrame(() => {
+                                    start.frame = 0;
+                                    stage.style.setProperty('--drag-x', `${start.offset}px`);
+                                });
                             }}
                             onPointerUp={(event) => {
                                 const start = gesture.current;
                                 if (!start || start.id !== event.pointerId) return;
-                                finishGesture(event.currentTarget);
+                                const stage = event.currentTarget;
                                 const dx = event.clientX - start.x;
                                 const dy = event.clientY - start.y;
                                 if (
-                                    Math.abs(dx) > 48 &&
+                                    start.horizontal && Math.abs(dx) > 48 &&
                                     Math.abs(dx) > Math.abs(dy) * 1.4
                                 ) {
                                     dragged.current = true;
-                                    move(dx < 0 ? 1 : -1);
+                                    flushSync(() => {
+                                        finishGesture(stage);
+                                        move(dx < 0 ? 1 : -1);
+                                    });
+                                } else {
+                                    finishGesture(stage);
                                 }
                             }}
                             onPointerCancel={(event) => {

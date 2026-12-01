@@ -110,12 +110,14 @@
   .rk-site .rk-lightbox-photo-motion {
     animation: rk-gallery-zoom 310ms var(--rk-motion-ease) both;
   }
-  .rk-site .rk-carousel-stage:not([data-dragging]) {
-    transition: scale 380ms var(--rk-motion-ease), translate 380ms var(--rk-motion-ease);
-  }
-  .rk-showcase:has(.rk-dialog-backdrop) .rk-carousel-stage {
-    scale: .965;
-    translate: 0 8px;
+  @media (min-width: 781px) and (pointer: fine) {
+    .rk-site .rk-carousel-stage:not([data-dragging]) {
+      transition: scale 380ms var(--rk-motion-ease), translate 380ms var(--rk-motion-ease);
+    }
+    .rk-showcase:has(.rk-dialog-backdrop) .rk-carousel-stage {
+      scale: .965;
+      translate: 0 8px;
+    }
   }
 
   @keyframes rk-gallery-zoom {

@@ -17,6 +17,7 @@
 
 .rk-showcase-section { padding-block: 52px; }
 .rk-showcase { min-width: 0; }
+.rk-showcase[data-scene="agenda"] { --carousel-blur: 3.5px; }
 .rk-showcase-heading { display: flex; justify-content: space-between; align-items: end; gap: 28px; margin-bottom: 10px; }
 .rk-showcase-heading h2 { font-size: clamp(1.7rem, 3vw, 2.6rem); line-height: 1.17; letter-spacing: -.035em; text-wrap: balance; }
 .rk-showcase-heading p { max-width: 64ch; color: var(--rk-muted); line-height: 1.65; margin-top: 12px; }
@@ -214,11 +215,6 @@
   .rk-showcase-heading { display: grid; gap: 16px; margin-bottom: 14px; }
   .rk-showcase-heading > a { justify-self: start; min-height: 44px; }
   .rk-carousel-stage {
-    --slide-offset: 64%;
-    --slide-lift: -10px;
-    --slide-depth: -96px;
-    --slide-tilt: 13deg;
-    --slide-roll: 3deg;
     padding: 12px 0 34px;
     border-radius: 20px;
   }
@@ -233,18 +229,41 @@
   .rk-carousel-pagination { padding-inline: 10px; }
 }
 
+@media (max-width: 780px), (pointer: coarse) {
+  .rk-carousel-stage {
+    --slide-offset: 69%;
+    --slide-lift: 10px;
+    --slide-ease: cubic-bezier(.2,.75,.28,1);
+    perspective: none;
+  }
+  .rk-carousel-card {
+    transition-duration: 390ms, 250ms;
+  }
+  .rk-carousel-card[aria-hidden="true"] {
+    transform: translate3d(calc(var(--offset) + var(--drag-x,0px)),var(--slide-lift),0) scale(.88);
+  }
+  @starting-style {
+    .rk-carousel-card--active {
+      transform: translate3d(var(--enter-x),0,0) scale(.97);
+    }
+  }
+}
+@media (max-width: 780px) and (prefers-reduced-motion: no-preference) {
+  .rk-carousel-body { transition: opacity 190ms ease-out; }
+}
+
 .rk-carousel-glass {
   border: 1px solid #8c816452;
   background: linear-gradient(150deg,transparent 20%,rgba(255,250,235,.025) 64%,rgba(255,253,245,.055));
-  -webkit-backdrop-filter: blur(2px) saturate(1.05);
-  backdrop-filter: blur(2px) saturate(1.05);
+  -webkit-backdrop-filter: blur(var(--carousel-blur,2px)) saturate(1.05);
+  backdrop-filter: blur(var(--carousel-blur,2px)) saturate(1.05);
   box-shadow:
     inset 1px 2px 3px #ffffffe0,
     inset -2px -3px 4px #93826360;
 }
 @supports (backdrop-filter: url('#rokaba-carousel-lens')) {
   .rk-carousel-glass {
-    backdrop-filter: url('#rokaba-carousel-lens') blur(2px) saturate(1.05);
+    backdrop-filter: url('#rokaba-carousel-lens') blur(var(--carousel-blur,2px)) saturate(1.05);
   }
 }
 .rk-carousel-glass::after {
