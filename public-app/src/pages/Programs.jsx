@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
     Users,
     Sparkles,
@@ -11,6 +11,7 @@ import {
     Compass,
     Heart,
     ChevronDown,
+    ChevronRight,
 } from 'lucide-react';
 import {
     Eyebrow,
@@ -147,9 +148,144 @@ const RBC_COMPETITIONS = [
     'CCAI',
 ];
 
+function DivisionPrograms({ divisions }) {
+    const [openId, setOpenId] = useState(divisions[0].id);
+    const gridRef = useRef(null);
+    const openPanel = useRef(null);
+    const origin = useRef(null);
+    const baseId = useId();
+
+    useLayoutEffect(() => {
+        const from = origin.current;
+        origin.current = null;
+        const panel = openPanel.current;
+        if (!from || !panel?.animate) return;
+        const to = panel.getBoundingClientRect();
+        if (!to.width || !to.height) return;
+
+        const bloom = panel.animate([
+            {
+                transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+                opacity: .42,
+            },
+            { transform: 'none', opacity: 1 },
+        ], { duration: 490, easing: 'cubic-bezier(.2,.82,.2,1)' });
+        const content = panel.querySelector('.rk-division-detail').animate([
+            { opacity: 0, transform: 'translateY(8px)' },
+            { opacity: 0, transform: 'translateY(8px)', offset: .34 },
+            { opacity: 1, transform: 'none' },
+        ], { duration: 490, easing: 'ease-out' });
+        return () => { bloom.cancel(); content.cancel(); };
+    }, [openId]);
+
+    useEffect(() => {
+        const grid = gridRef.current;
+        const touchMotion = window.matchMedia('(hover: none) and (prefers-reduced-motion: no-preference)');
+        let frame = 0;
+        const update = () => {
+            frame = 0;
+            const panel = openPanel.current;
+            if (!panel || !touchMotion.matches) return;
+            const bounds = panel.getBoundingClientRect();
+            const distance = (bounds.top + bounds.height / 2) / window.innerHeight - .5;
+            grid.style.setProperty('--division-scroll-y', `${Math.max(-16, Math.min(16, distance * 32))}px`);
+        };
+        const schedule = () => {
+            if (touchMotion.matches && !frame) frame = requestAnimationFrame(update);
+        };
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        touchMotion.addEventListener('change', schedule);
+        schedule();
+        return () => {
+            window.removeEventListener('scroll', schedule);
+            window.removeEventListener('resize', schedule);
+            touchMotion.removeEventListener('change', schedule);
+            cancelAnimationFrame(frame);
+        };
+    }, [openId]);
+
+    function selectDivision(event, id) {
+        if (id === openId) return;
+        if (window.matchMedia('(min-width: 801px) and (prefers-reduced-motion: no-preference)').matches) {
+            origin.current = event.currentTarget.getBoundingClientRect();
+        }
+        setOpenId(id);
+    }
+
+    function moveLight(event) {
+        if (event.pointerType !== 'mouse' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+        const panel = event.currentTarget;
+        const bounds = panel.getBoundingClientRect();
+        panel.style.setProperty('--division-light-x', `${(event.clientX - bounds.left - bounds.width / 2) * .045}px`);
+        panel.style.setProperty('--division-light-y', `${(event.clientY - bounds.top - bounds.height / 2) * .055}px`);
+    }
+
+    function resetLight(event) {
+        event.currentTarget.style.removeProperty('--division-light-x');
+        event.currentTarget.style.removeProperty('--division-light-y');
+    }
+
+    return (
+        <div ref={gridRef} className="rk-division-grid">
+            {divisions.map(({ id, code, name, summary, programs, icon: Icon }, index) => {
+                const isOpen = openId === id;
+                const buttonId = `${baseId}-${id}`;
+                const panelId = `${buttonId}-detail`;
+                return (
+                    <div key={id} className="rk-division-item" style={{ '--division-row': index + 1 }}>
+                        <button
+                            id={buttonId}
+                            type="button"
+                            className="rk-division-toggle"
+                            aria-expanded={isOpen}
+                            aria-controls={panelId}
+                            onClick={(event) => selectDivision(event, id)}
+                        >
+                            <span className="rk-division-icon"><Icon size={22} aria-hidden="true" /></span>
+                            <span>{code}</span>
+                            <ChevronRight size={18} className="rk-division-arrow" aria-hidden="true" />
+                            <ChevronDown size={18} className="rk-division-chevron" aria-hidden="true" />
+                        </button>
+                        <div
+                            id={panelId}
+                            className="rk-division-panel"
+                            ref={isOpen ? openPanel : null}
+                            role="region"
+                            aria-labelledby={buttonId}
+                            inert={!isOpen}
+                            onPointerMove={moveLight}
+                            onPointerLeave={resetLight}
+                        >
+                            <div className="rk-division-clip">
+                                <div className="rk-division-detail">
+                                    <div className="rk-division-detail-head">
+                                        <span className="rk-division-icon"><Icon size={29} aria-hidden="true" /></span>
+                                        <div>
+                                            <h3>{name}</h3>
+                                        </div>
+                                    </div>
+                                    <p className="rk-division-summary">{summary}</p>
+                                    <ul className="rk-division-list">
+                                        {programs.map((program) => (
+                                            <li key={program}>
+                                                <CheckCircle2 size={17} aria-hidden="true" />
+                                                <span>{program}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 export default function Programs({ cms }) {
     const [activePillar, setActivePillar] = useState('pembinaan');
-    const [openDivisionId, setOpenDivisionId] = useState('sdm');
 
     const selectedPillar =
         PILLARS.find((p) => p.id === activePillar) || PILLARS[0];
@@ -251,72 +387,19 @@ export default function Programs({ cms }) {
                 </div>
             </section>
 
-            {/* 2. LIMA DIVISI UTAMA (3 ATAS + 2 BAWAH TENGAH DI PC, ACCORDION DI HP) */}
-            <section className="rk-section">
+            <section className="rk-section rk-division-section" aria-labelledby="division-program-title">
                 <div className="rk-container">
-                    <div className="rk-section-head rk-section-head--centered">
-                        <div className="rk-centered-title-bar">
-                            <span className="rk-brass-Rule" aria-hidden="true" />
-                            <h2 className="rk-section-title">
-                                Program kerja 5 divisi utama
-                            </h2>
-                            <span className="rk-brass-Rule" aria-hidden="true" />
-                        </div>
+                    <div className="rk-division-heading">
+                        <span className="rk-brass-Rule" aria-hidden="true" />
+                        <h2 className="rk-section-title" id="division-program-title">
+                            Program kerja 5 divisi utama
+                        </h2>
                         <p className="rk-section-desc">
-                            Setiap divisi menjalankan program kerja yang terarah untuk
-                            mendukung pertumbuhan kader dan ROHIS sekolah.
+                            Setiap divisi menjalankan program kerja untuk mendukung
+                            pertumbuhan kader dan ROHIS sekolah.
                         </p>
                     </div>
-
-                    <div className="rk-divisions-grid-v3">
-                        {divisions.map((div) => {
-                            const Icon = div.icon;
-                            const isOpen = openDivisionId === div.id;
-                            return (
-                                <SoftCard
-                                    key={div.id}
-                                    className={`rk-division-card rk-division-card--v3 ${
-                                        isOpen ? 'is-open' : ''
-                                    }`}
-                                >
-                                    <button
-                                        type="button"
-                                        className="rk-division-head rk-division-head--btn"
-                                        onClick={() =>
-                                            setOpenDivisionId((prev) =>
-                                                prev === div.id ? '' : div.id
-                                            )
-                                        }
-                                        aria-expanded={isOpen}
-                                    >
-                                        <span className="rk-service-icon-badge rk-service-icon-badge--lg">
-                                            <Icon size={22} />
-                                        </span>
-                                        <span className="rk-division-head-copy">
-                                            <strong>{div.code}</strong>
-                                            <small>{div.name}</small>
-                                        </span>
-                                        <ChevronDown
-                                            size={18}
-                                            className="rk-division-chevron"
-                                        />
-                                    </button>
-
-                                    <div className="rk-division-body">
-                                        <p className="rk-division-summary">{div.summary}</p>
-                                        <ul className="rk-division-list">
-                                            {div.programs.map((prog, idx) => (
-                                                <li key={idx}>
-                                                    <CheckCircle2 size={16} />
-                                                    <span>{prog}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                </SoftCard>
-                            );
-                        })}
-                    </div>
+                    <DivisionPrograms divisions={divisions} />
                 </div>
             </section>
 

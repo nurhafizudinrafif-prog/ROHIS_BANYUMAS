@@ -1091,90 +1091,6 @@
   flex-shrink: 0;
 }
 
-/* 5 Divisions: 3 top + 2 bottom centered on PC */
-.rk-divisions-grid-v3 {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 20px;
-}
-
-.rk-division-card--v3 {
-  flex: 1 1 calc(33.333% - 20px);
-  max-width: calc(33.333% - 14px);
-  min-width: 290px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.rk-division-head--btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  text-align: left;
-  cursor: pointer;
-  color: var(--rk-ink);
-}
-
-.rk-division-head-copy {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.rk-division-head-copy strong {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--rk-ink);
-}
-
-.rk-division-head-copy small {
-  font-size: 0.78rem;
-  color: var(--rk-muted);
-  margin-top: 2px;
-}
-
-.rk-division-chevron {
-  display: none;
-  color: var(--rk-muted);
-  transition: transform 200ms ease;
-}
-
-.rk-division-summary {
-  font-size: 0.86rem;
-  line-height: 1.6;
-  color: var(--rk-muted);
-}
-
-.rk-division-list {
-  list-style: none;
-  padding: 0;
-  margin: 12px 0 0;
-  display: grid;
-  gap: 8px;
-}
-
-.rk-division-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--rk-ink);
-}
-
-.rk-division-list svg {
-  color: var(--rk-pine);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
 /* Flagship RBC x PECETIKAH Banner (05-program-pc.png) */
 .rk-flagship-banner-v3 {
   display: flex;
@@ -2827,23 +2743,9 @@
     display: none;
   }
 
-  .rk-discover-card--v3,
-  .rk-division-card--v3 {
+  .rk-discover-card--v3 {
     flex: 1 1 100%;
     max-width: 100%;
-  }
-
-  /* Division cards become clean collapsible accordions on mobile (13-hp-beranda-profil.png) */
-  .rk-division-chevron {
-    display: block;
-  }
-
-  .rk-division-card--v3.is-open .rk-division-chevron {
-    transform: rotate(180deg);
-  }
-
-  .rk-division-card--v3:not(.is-open) .rk-division-body {
-    display: none;
   }
 
   .rk-visi-misi-grid-v3,
