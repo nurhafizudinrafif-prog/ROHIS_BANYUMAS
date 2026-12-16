@@ -26,6 +26,7 @@ function AppRoutes() {
         <Route index element={<Dashboard />} />
         <Route path="content/gallery" element={<GalleryManager />} />
         <Route path="content/team" element={<TeamManager />} />
+        <Route path="content/news" element={<Navigate to="/content/events" replace />} />
         <Route path="content/:type" element={<ContentManager />} />
         <Route path="qa" element={<Navigate to="/" replace />} />
         <Route path="library" element={<Navigate to="/" replace />} />

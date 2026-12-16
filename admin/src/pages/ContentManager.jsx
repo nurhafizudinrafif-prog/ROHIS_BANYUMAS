@@ -23,26 +23,6 @@ import ImageUploadField from '../components/ImageUploadField';
 import { getDirectImageUrl } from '../utils/media';
 
 const schemas = {
-  news: {
-    label: 'Berita',
-    title: 'Berita',
-    subtitle: 'Kelola berita kegiatan dan informasi ROHIS Kabupaten Banyumas.',
-    btnLabel: 'Tambah berita',
-    searchPlaceholder: 'Cari berita...',
-    fields: [
-      { key: 'order', label: 'Urutan Tampil (1 = Utama)', type: 'number', placeholder: '1', gridSpan: 1 },
-      { key: 'category', label: 'Kategori', type: 'select', options: ['Organisasi', 'Kajian', 'Warta Rohis', 'Sosial', 'Pelatihan', 'Liputan Acara', 'Aksi Sosial', 'Agenda'], required: true, gridSpan: 1 },
-      { key: 'title', label: 'Judul', type: 'text', required: true, placeholder: 'Judul berita kegiatan...', gridSpan: 1 },
-      { key: 'slug', label: 'Slug', type: 'text', required: true, placeholder: 'judul-berita-kegiatan', gridSpan: 1 },
-      { key: 'date', label: 'Tanggal', type: 'date', required: true, gridSpan: 1 },
-      { key: 'author', label: 'Penulis / Humas', type: 'text', placeholder: 'Humas ROKABA', gridSpan: 1 },
-      { key: 'location', label: 'Lokasi', type: 'text', placeholder: 'Aula SMA N 2 Purwokerto', gridSpan: 2 },
-      { key: 'excerpt', label: 'Ringkasan', type: 'textarea', placeholder: 'Ringkasan singkat berita...', rows: 3, gridSpan: 2 },
-      { key: 'content', label: 'Isi berita', type: 'textarea', placeholder: 'Tuliskan teks lengkap berita...', rows: 8, gridSpan: 2 },
-      { key: 'image', label: 'Foto dokumentasi', type: 'image', gridSpan: 2 },
-    ],
-    defaults: { id: '', order: 1, title: '', slug: '', excerpt: '', content: '', author: 'Humas ROKABA', category: 'Organisasi', location: 'Kabupaten Banyumas', date: new Date().toISOString().split('T')[0], image: '' },
-  },
   articles: {
     label: 'Artikel',
     title: 'Artikel',
@@ -106,19 +86,9 @@ export default function ContentManager() {
 
   const rawItems = type === 'home' ? null : dataCtx[type] || [];
 
-  // Sort items for news
   const items = useMemo(() => {
-    if (!rawItems) return [];
-    if (type === 'news') {
-      return [...rawItems].sort((a, b) => {
-        const ordA = a.order !== undefined && a.order !== null && a.order !== '' ? Number(a.order) : 999999;
-        const ordB = b.order !== undefined && b.order !== null && b.order !== '' ? Number(b.order) : 999999;
-        if (ordA !== ordB) return ordA - ordB;
-        return new Date(b.date || 0) - new Date(a.date || 0);
-      });
-    }
-    return rawItems;
-  }, [rawItems, type]);
+    return rawItems || [];
+  }, [rawItems]);
 
   const [editing, setEditing] = useState(null);
   const [isNew, setIsNew] = useState(false);
@@ -177,30 +147,11 @@ export default function ContentManager() {
     return strMatch;
   });
 
-  // Reorder news
-  const handleMoveOrder = async (item, direction) => {
-    if (type !== 'news') return;
-    const currentIndex = items.findIndex((i) => String(i.id) === String(item.id));
-    if (currentIndex === -1) return;
-    const targetIndex = currentIndex + direction;
-    if (targetIndex < 0 || targetIndex >= items.length) return;
-
-    const list = [...items];
-    const [moved] = list.splice(currentIndex, 1);
-    list.splice(targetIndex, 0, moved);
-
-    const updated = list.map((it, idx) => ({ ...it, order: idx + 1 }));
-    await dataCtx.updateData(type, updated);
-  };
-
   const handleOpenNew = () => {
     const newItem = {
       ...schema.defaults,
       id: `${type.slice(0, 3)}-${Date.now()}`,
     };
-    if (type === 'news') {
-      newItem.order = (items?.length || 0) + 1;
-    }
     setEditing(newItem);
     setIsNew(true);
   };
@@ -211,7 +162,7 @@ export default function ContentManager() {
     let itemToSave = { ...editing };
 
     // Auto slug
-    if ((type === 'news' || type === 'articles') && !itemToSave.slug && itemToSave.title) {
+    if (type === 'articles' && !itemToSave.slug && itemToSave.title) {
       itemToSave.slug = itemToSave.title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
@@ -223,12 +174,6 @@ export default function ContentManager() {
       updated = [itemToSave, ...items];
     } else {
       updated = items.map((i) => (String(i.id) === String(itemToSave.id) ? itemToSave : i));
-    }
-
-    if (type === 'news') {
-      updated = [...updated]
-        .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999))
-        .map((it, idx) => ({ ...it, order: idx + 1 }));
     }
 
     await dataCtx.updateData(type, updated);
@@ -248,10 +193,7 @@ export default function ContentManager() {
 
   const executeDelete = async () => {
     if (!itemToDelete) return;
-    let updated = items.filter((i) => String(i.id) !== String(itemToDelete.id));
-    if (type === 'news') {
-      updated = updated.map((it, idx) => ({ ...it, order: idx + 1 }));
-    }
+    const updated = items.filter((i) => String(i.id) !== String(itemToDelete.id));
     await dataCtx.updateData(type, updated);
     if (dataCtx.addAuditLog && user) {
       dataCtx.addAuditLog(
@@ -328,9 +270,6 @@ export default function ContentManager() {
               style={{ width: 'auto', paddingBlock: '0.5rem', fontSize: '0.86rem' }}
             >
               <option value="Semua">{type === 'schools' ? 'Semua jenjang' : 'Semua kategori'}</option>
-              {type === 'news' && ['Organisasi', 'Kajian', 'Sosial', 'Pelatihan', 'Aksi Sosial', 'Agenda'].map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
               {type === 'articles' && ['Motivasi', 'Edukasi', 'Dakwah', 'Ibadah', 'Akhlak'].map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
@@ -391,16 +330,6 @@ export default function ContentManager() {
         <div className="admin-soft-table-wrap" style={{ border: 'none' }}>
           <table className="admin-soft-table">
             <thead>
-              {type === 'news' && (
-                <tr>
-                  <th style={{ width: '80px', textAlign: 'center' }}>Urutan</th>
-                  <th style={{ width: '80px' }}>Foto</th>
-                  <th>Judul</th>
-                  <th style={{ width: '130px' }}>Kategori</th>
-                  <th style={{ width: '120px' }}>Tanggal</th>
-                  <th style={{ width: '120px', textAlign: 'right' }}>Aksi</th>
-                </tr>
-              )}
               {type === 'articles' && (
                 <tr>
                   <th>Judul</th>
@@ -429,78 +358,8 @@ export default function ContentManager() {
               )}
             </thead>
             <tbody>
-              {filtered.map((item, idx) => {
-                const imgUrl = item.image ? getDirectImageUrl(item.image) : '';
-                return (
+              {filtered.map((item) => (
                   <tr key={item.id}>
-                    {/* News row */}
-                    {type === 'news' && (
-                      <>
-                        <td style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                            <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--pine-dark)', minWidth: '18px' }}>
-                              {item.order || idx + 1}
-                            </span>
-                            <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <button
-                                type="button"
-                                onClick={() => handleMoveOrder(item, -1)}
-                                disabled={idx === 0}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '1px', color: idx === 0 ? '#CBD5E1' : 'var(--pine-dark)' }}
-                                aria-label="Pindah naik"
-                              >
-                                <ChevronUp size={12} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleMoveOrder(item, 1)}
-                                disabled={idx === filtered.length - 1}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '1px', color: idx === filtered.length - 1 ? '#CBD5E1' : 'var(--pine-dark)' }}
-                                aria-label="Pindah turun"
-                              >
-                                <ChevronDown size={12} />
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <div
-                            style={{
-                              width: 54,
-                              height: 38,
-                              borderRadius: '6px',
-                              overflow: 'hidden',
-                              backgroundColor: 'var(--surface-inset)',
-                              border: '1px solid var(--border-default)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            {imgUrl ? (
-                              <img src={imgUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} referrerPolicy="no-referrer" />
-                            ) : (
-                              <Newspaper size={16} style={{ color: 'var(--text-muted)' }} />
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <div style={{ fontWeight: 600, color: 'var(--pine-dark)' }}>{item.title}</div>
-                          {item.excerpt && (
-                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', maxWidth: '420px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {item.excerpt}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          <span className="badge-soft-brass">{item.category || 'Organisasi'}</span>
-                        </td>
-                        <td style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                          {item.date || '—'}
-                        </td>
-                      </>
-                    )}
-
                     {/* Articles row */}
                     {type === 'articles' && (
                       <>
@@ -582,8 +441,7 @@ export default function ContentManager() {
                       </div>
                     </td>
                   </tr>
-                );
-              })}
+                ))}
 
               {filtered.length === 0 && (
                 <tr>
@@ -599,9 +457,7 @@ export default function ContentManager() {
 
       {/* ═══════ Mobile Cards View (Image 14-hp-admin Panel C) ═══════ */}
       <div className="admin-mobile-cards">
-        {filtered.map((item) => {
-          const imgUrl = item.image ? getDirectImageUrl(item.image) : '';
-          return (
+        {filtered.map((item) => (
             <div
               key={item.id}
               className="admin-soft-card"
@@ -613,34 +469,11 @@ export default function ContentManager() {
               }}
             >
               <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-                {type === 'news' && (
-                  <div
-                    style={{
-                      width: 72,
-                      height: 54,
-                      borderRadius: '10px',
-                      overflow: 'hidden',
-                      backgroundColor: 'var(--surface-inset)',
-                      border: '1px solid var(--border-default)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {imgUrl ? (
-                      <img src={imgUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} referrerPolicy="no-referrer" />
-                    ) : (
-                      <Newspaper size={18} style={{ color: 'var(--text-muted)' }} />
-                    )}
-                  </div>
-                )}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.94rem', color: 'var(--pine-dark)', lineHeight: 1.35, marginBottom: '0.35rem' }}>
                     {item.title || item.name}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
-                    {type === 'news' && <span className="badge-soft-brass">{item.category || 'Organisasi'}</span>}
                     {type === 'articles' && <span className="badge-soft-brass">{item.category || 'Motivasi'}</span>}
                     {type === 'events' && (
                       <span className={item.status === 'completed' ? 'badge-soft-brass' : 'badge-soft-pine'}>
@@ -678,8 +511,7 @@ export default function ContentManager() {
                 </button>
               </div>
             </div>
-          );
-        })}
+          ))}
         {filtered.length === 0 && (
           <div className="admin-soft-card" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
             Tidak ada {schema.label.toLowerCase()} yang ditemukan.

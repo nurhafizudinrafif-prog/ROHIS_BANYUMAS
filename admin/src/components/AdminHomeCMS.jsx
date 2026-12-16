@@ -44,12 +44,12 @@ export default function AdminHomeCMS({
   // Local working state
   const [formData, setFormData] = useState(() => homeContent || initialHomeContent);
   const [localPrograms, setLocalPrograms] = useState(() => (programs && programs.length > 0 ? programs : defaultPrograms));
-  const [activeSubTab, setActiveSubTab] = useState('hero'); // 'hero' | 'sambutan' | 'about' | 'programs' | 'timeline' | 'stats' | 'closing' | 'sections'
+  const [activeSubTab, setActiveSubTab] = useState('hero'); // 'hero' | 'sambutan' | 'about' | 'programs' | 'stats' | 'closing' | 'sections'
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [expandedDivisions, setExpandedDivisions] = useState({ 0: true });
-  const [expandedSections, setExpandedSections] = useState({ news: true });
+  const [expandedSections, setExpandedSections] = useState({ agenda: true });
 
   // Sync from parent ONLY if user does not have active unsaved edits
   useEffect(() => {
@@ -143,56 +143,6 @@ export default function AdminHomeCMS({
     }));
   };
 
-  // Timeline handlers
-  const handleAddTimeline = () => {
-    setIsDirty(true);
-    const newId = `tl-${Date.now()}`;
-    const newMilestone = {
-      id: newId,
-      year: new Date().getFullYear().toString(),
-      tag: 'FASE BARU',
-      title: 'Judul Peristiwa',
-      location: 'Kabupaten Banyumas',
-      desc: 'Deskripsikan peristiwa atau pencapaian bersejarah pada tahun ini...',
-    };
-    setFormData((prev) => ({
-      ...prev,
-      timeline: [...(prev.timeline || []), newMilestone],
-    }));
-  };
-
-  const updateTimelineItem = (index, field, val) => {
-    setIsDirty(true);
-    setFormData((prev) => {
-      const newTl = [...(prev.timeline || [])];
-      newTl[index] = { ...newTl[index], [field]: val };
-      return { ...prev, timeline: newTl };
-    });
-  };
-
-  const handleDeleteTimeline = (index) => {
-    if (window.confirm('Yakin ingin menghapus peristiwa linimasa ini?')) {
-      setIsDirty(true);
-      setFormData((prev) => ({
-        ...prev,
-        timeline: (prev.timeline || []).filter((_, i) => i !== index),
-      }));
-    }
-  };
-
-  const handleMoveTimeline = (index, direction) => {
-    setIsDirty(true);
-    setFormData((prev) => {
-      const list = [...(prev.timeline || [])];
-      const targetIndex = direction === 'up' ? index - 1 : index + 1;
-      if (targetIndex < 0 || targetIndex >= list.length) return prev;
-      const temp = list[index];
-      list[index] = list[targetIndex];
-      list[targetIndex] = temp;
-      return { ...prev, timeline: list };
-    });
-  };
-
   // Program / Divisi handlers
   const updateProgramField = (pIndex, field, val) => {
     setIsDirty(true);
@@ -271,7 +221,6 @@ export default function AdminHomeCMS({
     { id: 'sambutan', label: 'Pimpinan & Ketua', short: 'Sambutan & tiga ketua' },
     { id: 'about', label: 'Tentang Kami', short: 'Tentang kami' },
     { id: 'programs', label: 'Divisi & Program', short: 'Divisi & program' },
-    { id: 'timeline', label: 'Linimasa', short: 'Linimasa' },
     { id: 'stats', label: 'Statistik', short: 'Statistik' },
     { id: 'closing', label: 'Ajakan Bergabung', short: 'Ajakan bergabung' },
     { id: 'sections', label: 'Judul Bagian', short: 'Judul bagian' },
@@ -743,120 +692,7 @@ export default function AdminHomeCMS({
       )}
 
       {/* ═══════════════════════════════════════════════════════════════
-          SUB-TAB 5: LINIMASA ORGANISASI (Image 06 panel 1)
-          ═══════════════════════════════════════════════════════════════ */}
-      {activeSubTab === 'timeline' && (
-        <div className="admin-soft-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
-            <div>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
-                Linimasa organisasi
-              </h2>
-              <p className="text-secondary" style={{ fontSize: '0.85rem', marginTop: '0.2rem' }}>
-                Kelola urutan peristiwa penting perjalanan organisasi di ROKABA.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-pine"
-              onClick={handleAddTimeline}
-            >
-              <Plus size={15} /> Tambah peristiwa
-            </button>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {(formData.timeline || []).map((item, index) => (
-              <div key={item.id || index} className="admin-timeline-item-card">
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem' }}>
-                  <div style={{ color: 'var(--text-muted)', paddingTop: '0.5rem', cursor: 'grab' }}>
-                    <GripVertical size={20} />
-                  </div>
-
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr 1fr', gap: '0.85rem', marginBottom: '0.75rem' }}>
-                      <div className="form-group-soft" style={{ marginBottom: 0 }}>
-                        <label className="form-label-soft">Tahun</label>
-                        <input
-                          type="text"
-                          className="form-input-soft"
-                          value={item.year || ''}
-                          onChange={(e) => updateTimelineItem(index, 'year', e.target.value)}
-                          placeholder="Tahun"
-                        />
-                      </div>
-                      <div className="form-group-soft" style={{ marginBottom: 0 }}>
-                        <label className="form-label-soft">Judul</label>
-                        <input
-                          type="text"
-                          className="form-input-soft"
-                          value={item.title || ''}
-                          onChange={(e) => updateTimelineItem(index, 'title', e.target.value)}
-                          placeholder="Judul peristiwa"
-                        />
-                      </div>
-                      <div className="form-group-soft" style={{ marginBottom: 0 }}>
-                        <label className="form-label-soft">Lokasi</label>
-                        <input
-                          type="text"
-                          className="form-input-soft"
-                          value={item.location || ''}
-                          onChange={(e) => updateTimelineItem(index, 'location', e.target.value)}
-                          placeholder="Lokasi kegiatan"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="form-group-soft" style={{ marginBottom: '0.85rem' }}>
-                      <label className="form-label-soft">Deskripsi</label>
-                      <textarea
-                        rows={2}
-                        className="form-textarea-soft"
-                        value={item.desc || ''}
-                        onChange={(e) => updateTimelineItem(index, 'desc', e.target.value)}
-                        placeholder="Deskripsikan peristiwa ini secara singkat."
-                      />
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.85rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary-soft"
-                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
-                        onClick={() => handleMoveTimeline(index, 'up')}
-                        disabled={index === 0}
-                      >
-                        <ArrowUp size={13} /> Pindah naik
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary-soft"
-                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
-                        onClick={() => handleMoveTimeline(index, 'down')}
-                        disabled={index === (formData.timeline?.length || 0) - 1}
-                      >
-                        <ArrowDown size={13} /> Pindah turun
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary-soft"
-                        style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', color: '#EF4444' }}
-                        onClick={() => handleDeleteTimeline(index)}
-                      >
-                        <Trash2 size={13} /> Hapus
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ═══════════════════════════════════════════════════════════════
-          SUB-TAB 6: STATISTIK BERANDA (Image 06 panel 2)
+          SUB-TAB 5: STATISTIK BERANDA (Image 06 panel 2)
           ═══════════════════════════════════════════════════════════════ */}
       {activeSubTab === 'stats' && (
         <div className="admin-soft-card">
@@ -1044,71 +880,7 @@ export default function AdminHomeCMS({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                {/* 1. Berita */}
-                <div className="admin-accordion-card">
-                  <div
-                    className="admin-accordion-header"
-                    onClick={() => toggleSectionExpand('news')}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      {expandedSections.news ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                      <Newspaper size={17} color="var(--pine-dark)" />
-                      <h3>Berita</h3>
-                    </div>
-                  </div>
-
-                  {expandedSections.news && (
-                    <div className="admin-accordion-body">
-                      <div className="form-grid-2-soft">
-                        <div className="form-group-soft">
-                          <label className="form-label-soft">Label</label>
-                          <input
-                            type="text"
-                            className="form-input-soft"
-                            value={formData.sections?.news?.tag || ''}
-                            onChange={(e) => updateSection('news', 'tag', e.target.value)}
-                            placeholder="Contoh: Kabar dari ROKABA"
-                          />
-                        </div>
-                        <div className="form-group-soft">
-                          <label className="form-label-soft">Judul</label>
-                          <input
-                            type="text"
-                            className="form-input-soft"
-                            value={formData.sectionHeaders?.news?.title ?? formData.sections?.news?.title ?? ''}
-                            onChange={(e) => updateSection('news', 'title', e.target.value)}
-                            placeholder="Contoh: Berita Terkini"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="form-grid-2-soft">
-                        <div className="form-group-soft">
-                          <label className="form-label-soft">Deskripsi</label>
-                          <textarea
-                            rows={2}
-                            className="form-textarea-soft"
-                            value={formData.sectionHeaders?.news?.description ?? formData.sections?.news?.desc ?? ''}
-                            onChange={(e) => updateSection('news', 'desc', e.target.value)}
-                            placeholder="Deskripsi singkat bagian berita."
-                          />
-                        </div>
-                        <div className="form-group-soft">
-                          <label className="form-label-soft">Teks tautan</label>
-                          <input
-                            type="text"
-                            className="form-input-soft"
-                            value={formData.sectionHeaders?.news?.linkText ?? formData.sections?.news?.btnText ?? ''}
-                            onChange={(e) => updateSection('news', 'btnText', e.target.value)}
-                            placeholder="Contoh: Lihat Semua"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* 3. Agenda */}
+                {/* Agenda */}
                 <div className="admin-accordion-card">
                   <div
                     className="admin-accordion-header"
@@ -1305,27 +1077,6 @@ export default function AdminHomeCMS({
             </div>
           )}
 
-          {activeSubTab === 'timeline' && (
-            <div className="admin-preview-surface">
-              <span className="admin-preview-kicker">Perjalanan Organisasi</span>
-              <h3>Linimasa ROKABA</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
-                {(formData.timeline || []).slice(0, 4).map((tl, idx) => (
-                  <div
-                    key={tl.id || idx}
-                    style={{
-                      borderLeft: '2px solid var(--pine-dark)',
-                      paddingLeft: '0.65rem',
-                    }}
-                  >
-                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--brass-warm)' }}>{tl.year}</div>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>{tl.title}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {activeSubTab === 'stats' && (
             <div className="admin-preview-surface">
               <span className="admin-preview-kicker">Ringkasan Angka</span>
@@ -1369,18 +1120,10 @@ export default function AdminHomeCMS({
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginTop: '0.4rem' }}>
                 <div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                    {formData.sections?.news?.tag || 'Kabar Terbaru'}
-                  </div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                    {formData.sectionHeaders?.news?.title ?? formData.sections?.news?.title ?? 'Berita & Kegiatan'}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                     {formData.sections?.events?.tag || 'Jadwal Terdekat'}
                   </div>
                   <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>
-                    {formData.sectionHeaders?.events?.title ?? formData.sections?.events?.title ?? 'Agenda Terdekat'}
+                    {formData.sectionHeaders?.events?.title ?? formData.sections?.events?.title ?? 'Agenda & kegiatan bersama'}
                   </div>
                 </div>
               </div>

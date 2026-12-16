@@ -8,13 +8,13 @@ import {
   Edit3,
   Search,
   ArrowRight,
-  Newspaper,
   CalendarDays,
   Image as ImageIcon,
+  School,
 } from 'lucide-react';
 
 export default function Dashboard() {
-  const { news = [], articles = [], events = [], gallery = [] } = useData();
+  const { articles = [], events = [], gallery = [], schools = [] } = useData();
   const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -23,29 +23,7 @@ export default function Dashboard() {
   const recentContent = useMemo(() => {
     const list = [];
 
-    (news || []).slice(0, 4).forEach((item) => {
-      list.push({
-        id: `news-${item.id}`,
-        type: 'Berita',
-        icon: Newspaper,
-        title: item.title || 'Tanpa Judul',
-        date: item.date || item.publishedAt || '',
-        link: '/content/news',
-      });
-    });
-
-    (articles || []).slice(0, 3).forEach((item) => {
-      list.push({
-        id: `article-${item.id}`,
-        type: 'Artikel',
-        icon: FileText,
-        title: item.title || 'Tanpa Judul',
-        date: item.date || item.publishedAt || '',
-        link: '/content/articles',
-      });
-    });
-
-    (events || []).slice(0, 3).forEach((item) => {
+    (events || []).slice(0, 4).forEach((item) => {
       list.push({
         id: `event-${item.id}`,
         type: 'Agenda',
@@ -56,8 +34,19 @@ export default function Dashboard() {
       });
     });
 
+    (articles || []).slice(0, 4).forEach((item) => {
+      list.push({
+        id: `article-${item.id}`,
+        type: 'Artikel',
+        icon: FileText,
+        title: item.title || 'Tanpa Judul',
+        date: item.date || item.publishedAt || '',
+        link: '/content/articles',
+      });
+    });
+
     return list;
-  }, [news, articles, events]);
+  }, [articles, events]);
 
   const filteredContent = useMemo(() => {
     if (!searchTerm.trim()) return recentContent.slice(0, 6);
@@ -69,15 +58,15 @@ export default function Dashboard() {
 
   const isSchoolEditor = user?.role === 'editor_sekolah';
   const sections = [
-    { label: 'Berita', count: news.length, to: '/content/news', Icon: Newspaper },
-    { label: 'Artikel', count: articles.length, to: '/content/articles', Icon: FileText },
     { label: 'Agenda', count: events.length, to: '/content/events', Icon: Calendar },
+    { label: 'Artikel', count: articles.length, to: '/content/articles', Icon: FileText },
     { label: 'Galeri', count: gallery.length, to: '/content/gallery', Icon: ImageIcon },
+    { label: 'Sekolah', count: schools.length, to: '/content/schools', Icon: School },
   ];
   const shortcuts = [
     { label: 'Edit beranda', to: '/content/home', Icon: Edit3 },
-    { label: 'Kelola berita', to: '/content/news', Icon: Newspaper },
     { label: 'Kelola agenda', to: '/content/events', Icon: CalendarDays },
+    { label: 'Kelola artikel', to: '/content/articles', Icon: FileText },
     { label: 'Galeri Dokumentasi', to: '/content/gallery', Icon: ImageIcon },
   ];
 

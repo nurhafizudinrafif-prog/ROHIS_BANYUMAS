@@ -253,7 +253,7 @@ export default function UserManager() {
           <div>
             <strong style={{ fontSize: '0.88rem', color: 'var(--pine-dark)' }}>Peran superadmin</strong>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.2rem', lineHeight: 1.45 }}>
-              Akses penuh ke seluruh modul: Kelola Beranda, Berita, Artikel, Agenda, Galeri, Sekolah, Pengurus, Pengguna, Audit Log, dan Pengaturan.
+              Akses penuh ke seluruh modul: Kelola Beranda, Agenda, Artikel, Galeri, Sekolah, Pengurus, Pengguna, Audit Log, dan Pengaturan.
             </p>
           </div>
         </div>

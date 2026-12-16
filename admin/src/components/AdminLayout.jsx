@@ -4,7 +4,6 @@ import { useData } from '../context/DataContext';
 import {
   LayoutDashboard,
   Home,
-  Newspaper,
   FileText,
   Calendar,
   Image as ImageIcon,
@@ -28,9 +27,8 @@ const NAV_GROUPS = [
   { label: 'Ringkasan', icon: LayoutDashboard, links: [
     { path: '/', label: 'Ringkasan', icon: LayoutDashboard, school: true },
   ] },
-  { label: 'Konten', icon: Newspaper, links: [
+  { label: 'Konten', icon: FileText, links: [
     { path: '/content/home', label: 'Beranda', icon: Home },
-    { path: '/content/news', label: 'Berita', icon: Newspaper },
     { path: '/content/events', label: 'Agenda', icon: Calendar },
     { path: '/content/articles', label: 'Artikel', icon: FileText },
     { path: '/content/gallery', label: 'Galeri Dokumentasi', icon: ImageIcon },
