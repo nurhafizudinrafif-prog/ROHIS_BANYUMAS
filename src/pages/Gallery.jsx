@@ -19,7 +19,7 @@ import {
 import { fetchCmsData, getDriveImageUrl } from '../services/cmsService';
 import {
     Eyebrow,
-    FramedPhoto,
+    SmartImage,
     GlassChip,
     SoftCard,
 } from '../components/ui/SoftUI';
@@ -185,7 +185,7 @@ export default function Gallery() {
     function openPhoto(event, index) {
         if (photoTransition.current) return;
 
-        const source = event.currentTarget.querySelector('.rk-photo-inner > img');
+        const source = event.currentTarget.querySelector('.rk-gallery-media > img');
         if (!document.startViewTransition || !source?.complete || !source.naturalWidth ||
             window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             setSharedEntry(null);
@@ -234,7 +234,7 @@ export default function Gallery() {
 
     return (
         <div className="rk-page">
-            <section className="rk-hero-section">
+            <section className="rk-hero-section rk-gallery-section">
                 <div className="rk-container">
                     <div className="rk-page-header-row">
                         <div>
@@ -245,30 +245,10 @@ export default function Gallery() {
                                 dan kaderisasi ROHIS Kabupaten Banyumas.
                             </p>
                         </div>
-
-                        <div className="rk-search-box rk-search-box--header">
-                            <Search size={17} />
-                            <input
-                                type="search"
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Cari galeri..."
-                                aria-label="Cari dokumentasi galeri"
-                            />
-                            {query && (
-                                <button
-                                    type="button"
-                                    onClick={() => setQuery('')}
-                                    aria-label="Hapus pencarian"
-                                >
-                                    <X size={15} />
-                                </button>
-                            )}
-                        </div>
                     </div>
 
                     {/* FILTER PILLS */}
-                    <div className="rk-filter-bar" style={{ marginTop: 22 }}>
+                    <div className="rk-filter-bar rk-gallery-toolbar">
                         <div
                             className="rk-filter-pills"
                             role="tablist"
@@ -294,40 +274,56 @@ export default function Gallery() {
                                 );
                             })}
                         </div>
+                        <div className="rk-search-box rk-gallery-search">
+                            <Search size={17} />
+                            <input
+                                type="search"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Cari galeri..."
+                                aria-label="Cari dokumentasi galeri"
+                            />
+                            {query && (
+                                <button
+                                    type="button"
+                                    onClick={() => setQuery('')}
+                                    aria-label="Hapus pencarian"
+                                >
+                                    <X size={15} />
+                                </button>
+                            )}
+                        </div>
                     </div>
 
-                    {/* BENTO MOSAIC GRID (PAPAN 11-GALERI-PC) */}
+                    {/* Uniform photo cards keep captions outside the image. */}
                     {filteredItems.length > 0 ? (
-                        <div
-                            className="rk-gallery-bento"
-                            style={{ marginTop: 24 }}
-                        >
-                            {filteredItems.map((item, idx) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    className={`rk-gallery-tile ${
-                                        idx === 0 ? 'rk-gallery-tile--featured' : ''
-                                    }`}
-                                    onClick={(event) => openPhoto(event, idx)}
-                                >
-                                    <FramedPhoto
-                                        src={item.image}
-                                        alt={item.title}
-                                        captionTitle={item.title}
-                                        captionSub={`${item.subtitle} • ${item.category}`}
-                                        aspectRatio={
-                                            idx === 0 ? '16 / 11' : '16 / 10'
-                                        }
-                                    />
-                                    <span
-                                        className="rk-gallery-zoom-badge"
-                                        aria-hidden="true"
+                        <div className="rk-gallery-grid">
+                            {filteredItems.map((item, idx) => {
+                                const CategoryIcon = FILTERS.find((filter) => filter.key === item.category)?.icon || FolderOpen;
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        className="rk-gallery-tile"
+                                        onClick={(event) => openPhoto(event, idx)}
+                                        aria-label={`Lihat dokumentasi ${item.title}`}
                                     >
-                                        <Maximize2 size={15} />
-                                    </span>
-                                </button>
-                            ))}
+                                        <span className="rk-gallery-media">
+                                            <SmartImage src={item.image} alt={item.title} eager={idx < 3} />
+                                            <span className="rk-gallery-zoom-badge" aria-hidden="true">
+                                                <Maximize2 size={15} />
+                                            </span>
+                                        </span>
+                                        <span className="rk-gallery-caption">
+                                            <span className="rk-gallery-title">{item.title}</span>
+                                            <span className="rk-gallery-meta">
+                                                <span><CategoryIcon size={15} aria-hidden="true" />{item.category}</span>
+                                                {item.date && <span><Calendar size={15} aria-hidden="true" />{item.date}</span>}
+                                            </span>
+                                        </span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     ) : (
                         <SoftCard className="rk-empty-card" style={{ marginTop: 24 }}>
@@ -439,12 +435,13 @@ export default function Gallery() {
                         </div>
 
                         <div className="rk-lightbox-media">
-                            <img
-                                key={activeLightboxItem.image}
+                            <SmartImage
+                                key={`${activeLightboxItem.id}-${activeLightboxItem.image}`}
                                 className="rk-lightbox-photo-motion"
-                                data-shared-photo={lightboxIdx === sharedEntry}
+                                style={lightboxIdx === sharedEntry ? { animation: 'none' } : undefined}
                                 src={activeLightboxItem.image}
                                 alt={activeLightboxItem.title}
+                                eager
                             />
                         </div>
 

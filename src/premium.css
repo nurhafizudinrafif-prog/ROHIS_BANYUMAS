@@ -2045,44 +2045,108 @@
 /* --------------------------------------------------------------------------
    11. GALERI BENTO & LIGHTBOX (11-galeri-pc.png)
    -------------------------------------------------------------------------- */
-.rk-gallery-bento {
+.rk-gallery-section .rk-page-lead { max-width: 90ch; }
+.rk-gallery-toolbar { margin-top: 26px; gap: 14px 24px; }
+.rk-gallery-toolbar .rk-filter-pills { gap: 10px; }
+.rk-gallery-toolbar .rk-gallery-search { flex: 0 1 320px; min-width: 220px; min-height: 44px; }
+.rk-gallery-toolbar .rk-gallery-search:focus-within { outline: 2px solid var(--rk-brass); outline-offset: 3px; }
+.rk-gallery-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 22px 18px;
+  margin-top: 30px;
 }
-
 .rk-gallery-tile {
   position: relative;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid #fffffff5;
+  border-radius: 23px;
+  background: linear-gradient(145deg,#ffffffe0,#e8ecdb99 65%,#f8f7efb8);
+  box-shadow: inset 0 2px 2px #fff, inset 0 -3px 4px #a0ac8540,
+    0 3px 3px #45503c26, 0 12px 24px -12px #33452e55;
+  color: var(--rk-ink);
   text-align: left;
+  cursor: pointer;
+  overflow: hidden;
 }
-
-.rk-gallery-tile--featured {
-  grid-row: span 2;
+.rk-gallery-media {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 18px 18px 2px 2px;
+  background: #dce4d7;
 }
-
-.rk-gallery-tile--featured .rk-photo-frame,
-.rk-gallery-tile--featured .rk-photo-inner {
-  height: 100%;
-}
-
+.rk-gallery-media > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .rk-gallery-zoom-badge {
   position: absolute;
-  top: 18px;
-  right: 18px;
+  top: 10px;
+  right: 10px;
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(16, 41, 31, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  color: #FFFFFF;
-  backdrop-filter: blur(10px);
-  display: inline-flex;
+  background: rgba(26, 47, 34, .53);
+  border: 1px solid rgba(255,255,255,.84);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 1px 1px #ffffff88;
+}
+.rk-gallery-caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  min-width: 0;
+}
+.rk-gallery-title {
+  display: block;
+  color: var(--rk-ink);
+  font: 600 clamp(1.13rem, 1.65vw, 1.43rem)/1.14 var(--rk-display, Georgia, serif);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.rk-gallery-meta {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  gap: 7px 12px;
+  margin-top: auto;
+  color: var(--rk-muted);
+  font-size: .78rem;
+  line-height: 1.4;
+}
+.rk-gallery-meta > span { display: inline-flex; align-items: center; gap: 6px; }
+.rk-gallery-meta > span + span { padding-left: 12px; border-left: 1px solid #a68945a3; }
+.rk-gallery-meta svg { flex: none; }
+.rk-gallery-tile:focus-visible { outline: 2px solid var(--rk-brass); outline-offset: 4px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .rk-gallery-tile { transition: transform 230ms ease, box-shadow 230ms ease; }
+  .rk-gallery-media > img { transition: transform 400ms ease; }
+  .rk-gallery-tile:hover { transform: translateY(-3px); box-shadow: inset 0 2px 2px #fff, 0 12px 26px -8px #33452e50; }
+  .rk-gallery-tile:hover .rk-gallery-media > img { transform: scale(1.025); }
+}
+@media (max-width: 1023px) {
+  .rk-gallery-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .rk-gallery-toolbar .rk-gallery-search { flex: 1 1 260px; }
+}
+@media (max-width: 600px) {
+  .rk-gallery-toolbar { margin-top: 20px; }
+  .rk-gallery-toolbar .rk-filter-pills { gap: 8px; }
+  .rk-gallery-toolbar .rk-filter-pill { padding-inline: 13px; }
+  .rk-gallery-toolbar .rk-gallery-search { min-width: 0; flex: 1 1 100%; }
+  .rk-gallery-grid { grid-template-columns: minmax(0,1fr); gap: 17px; margin-top: 22px; }
+  .rk-gallery-tile { border-radius: 19px; }
+  .rk-gallery-media { border-radius: 14px 14px 2px 2px; }
+  .rk-gallery-caption { padding: 12px 13px 14px; }
 }
 
 .rk-albums-grid {
@@ -2695,7 +2759,6 @@
   .rk-visi-misi-grid-v3,
   .rk-pillar-tabs,
   .rk-schools-grid-v3,
-  .rk-gallery-bento,
   .rk-about-values-grid {
     grid-template-columns: 1fr;
   }

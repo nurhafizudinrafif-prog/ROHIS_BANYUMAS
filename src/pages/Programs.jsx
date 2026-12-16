@@ -7,6 +7,7 @@ import {
     HeartHandshake,
     CheckCircle2,
     Maximize2,
+    ChevronRight,
     X,
 } from 'lucide-react';
 const DEFAULT_DIVISIONS = [
@@ -236,10 +237,26 @@ function DivisionDialog({ division, trigger, onDismiss }) {
     );
 }
 
+// Match the breakpoint that switches from the side panel to the phone layout.
+const divisionMobileQuery = '(max-width: 800px)';
+
 function DivisionPrograms({ divisions }) {
     const [selectedId, setSelectedId] = useState(divisions[0].id);
     const [trigger, setTrigger] = useState(null);
+    const [isMobile, setIsMobile] = useState(() => window.matchMedia(divisionMobileQuery).matches);
+    const panelId = useId();
     const selected = divisions.find((division) => division.id === selectedId) || divisions[0];
+
+    useLayoutEffect(() => {
+        const media = window.matchMedia(divisionMobileQuery);
+        function syncLayout() {
+            setIsMobile(media.matches);
+            if (!media.matches) setTrigger(null);
+        }
+        syncLayout();
+        media.addEventListener('change', syncLayout);
+        return () => media.removeEventListener('change', syncLayout);
+    }, []);
 
     return (
         <div className="rk-division-grid">
@@ -250,21 +267,23 @@ function DivisionPrograms({ divisions }) {
                     className="rk-division-toggle"
                     style={{ '--division-row': index + 1 }}
                     data-selected={selectedId === id}
-                    aria-haspopup="dialog"
+                    aria-haspopup={isMobile ? 'dialog' : undefined}
+                    aria-controls={isMobile ? undefined : panelId}
+                    aria-pressed={isMobile ? undefined : selectedId === id}
                     onClick={(event) => {
                         setSelectedId(id);
-                        setTrigger(event.currentTarget);
+                        if (isMobile) setTrigger(event.currentTarget);
                     }}
                 >
                     <span className="rk-division-icon"><Icon size={22} aria-hidden="true" /></span>
                     <span>{code}</span>
-                    <Maximize2 size={17} aria-hidden="true" />
+                    {isMobile ? <Maximize2 size={17} aria-hidden="true" /> : <ChevronRight size={17} aria-hidden="true" />}
                 </button>
             ))}
-            <div className="rk-division-panel">
+            <div id={panelId} className="rk-division-panel" aria-live={isMobile ? undefined : 'polite'}>
                 <DivisionContent division={selected} />
             </div>
-            {trigger && <DivisionDialog division={selected} trigger={trigger} onDismiss={() => setTrigger(null)} />}
+            {isMobile && trigger && <DivisionDialog division={selected} trigger={trigger} onDismiss={() => setTrigger(null)} />}
         </div>
     );
 }
