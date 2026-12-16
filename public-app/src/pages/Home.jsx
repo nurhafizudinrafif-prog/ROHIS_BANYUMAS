@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import {
+    ArrowLeft,
     ArrowRight,
     School,
     Users,
@@ -17,6 +18,69 @@ import {
     SecondaryButton,
     SoftCard,
 } from '../components/ui/SoftUI';
+
+const EXPLORE_LINKS = [
+    { to: '/about', title: 'Tentang ROHIS', description: 'Profil dan program kerja' },
+    { to: '/agenda', title: 'Agenda', description: 'Jadwal kegiatan ROHIS' },
+    { to: '/articles', title: 'Artikel', description: 'Bacaan seputar ROHIS' },
+    { to: '/gallery', title: 'Galeri', description: 'Dokumentasi kegiatan' },
+    { to: '/schools', title: 'ROHIS Anggota', description: 'Daftar sekolah anggota' },
+    { to: '/contact', title: 'Kontak', description: 'Hubungi pengurus' },
+];
+
+function ExploreLinks() {
+    const track = useRef(null);
+    const [edge, setEdge] = useState('start');
+
+    function updateEdge() {
+        const { scrollLeft, scrollWidth, clientWidth } = track.current;
+        const canGoBack = scrollLeft > 1;
+        const canGoForward = scrollLeft + clientWidth < scrollWidth - 1;
+        setEdge(canGoBack ? (canGoForward ? null : 'end') : 'start');
+    }
+
+    useEffect(() => {
+        const observer = new ResizeObserver(updateEdge);
+        observer.observe(track.current);
+        return () => observer.disconnect();
+    }, []);
+
+    function slide(direction) {
+        const list = track.current;
+        const [first, second] = list.children;
+        const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+        list.scrollBy({ left: direction * step });
+    }
+
+    return (
+        <nav className="rk-container rk-home-explore" id="jelajahi-rohis" aria-labelledby="home-explore-title">
+            <div className="rk-home-explore-header">
+                <h2 id="home-explore-title">Jelajahi ROHIS Banyumas</h2>
+                <div className="rk-home-explore-controls">
+                    <button type="button" aria-label="Geser ke kiri" aria-controls="home-explore-links" disabled={edge === 'start'} onClick={() => slide(-1)}>
+                        <ArrowLeft size={17} aria-hidden="true" />
+                    </button>
+                    <button type="button" aria-label="Geser ke kanan" aria-controls="home-explore-links" disabled={edge === 'end'} onClick={() => slide(1)}>
+                        <ArrowRight size={17} aria-hidden="true" />
+                    </button>
+                </div>
+            </div>
+            <ul className="rk-home-explore-links" id="home-explore-links" ref={track} onScroll={updateEdge}>
+                {EXPLORE_LINKS.map(({ to, title, description }) => (
+                    <li key={to}>
+                        <Link to={to} className="rk-home-explore-link">
+                            <span className="rk-home-explore-label">
+                                <strong>{title}</strong>
+                                <span>{description}</span>
+                            </span>
+                            <ArrowRight size={15} aria-hidden="true" />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
+}
 
 const DEFAULT_HERO = {
     badge: 'Forum Komunikasi ROHIS Kabupaten Banyumas',
@@ -423,6 +487,8 @@ export default function Home() {
                 ctaLabel={cms?.sectionHeaders?.events?.linkText || 'Lihat kalender agenda'}
                 items={eventsList}
             />
+
+            <ExploreLinks />
 
             {/* 7. PENUTUP / AJAKAN KOLABORASI */}
             <section className="rk-section">

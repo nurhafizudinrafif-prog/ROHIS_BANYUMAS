@@ -88,7 +88,7 @@ export default function About() {
                                     <span>Struktur 45 Pengurus</span>
                                 </a>
                                 <SecondaryButton to="#program">
-                                    <span>Program & Kaderisasi</span>
+                                    <span>Program Kerja Divisi</span>
                                     <ArrowRight size={16} />
                                 </SecondaryButton>
                             </div>

@@ -6,71 +6,9 @@ import {
     PenTool,
     HeartHandshake,
     CheckCircle2,
-    ArrowRight,
-    Compass,
-    Heart,
     Maximize2,
     X,
 } from 'lucide-react';
-import {
-    Eyebrow,
-    FramedPhoto,
-    GlassChip,
-    PrimaryButton,
-    SoftCard,
-} from '../components/ui/SoftUI';
-
-const PILLARS = [
-    {
-        id: 'pembinaan',
-        label: 'Pembinaan',
-        shortDesc: 'Ruhiyah, adab, dan literasi keislaman pelajar.',
-        spotlightTitle: 'Program Pembinaan & Dakwah',
-        desc: 'Halaqah belajar, mentoring sebaya, kajian pelajar, dan pembiasaan adab yang ramah bagi siswa SMA, SMK, dan MA.',
-        highlights: [
-            'Kajian rutin pelajar lintas sekolah',
-            'Mentoring adab & pendampingan ROHIS',
-            'Karya literasi dakwah harian',
-        ],
-        photo: '/documentation/03-kajian.jpg',
-        captionTitle: 'Kajian & pembinaan pelajar',
-        captionSub: 'Pendampingan ruhiyah lintas sekolah',
-        icon: Heart,
-    },
-    {
-        id: 'kepemimpinan',
-        label: 'Kepemimpinan',
-        shortDesc: 'Manajemen organisasi dan kaderisasi pengurus.',
-        spotlightTitle: 'Kaderisasi & Kepemimpinan Pelajar',
-        desc: 'Menempa kapasitas manajemen organisasi, komunikasi publik, musyawarah kerja, dan regenerasi pengurus ROHIS sekolah yang tertib serta amanah.',
-        highlights: [
-            'Latihan Dasar Kepemimpinan (LDK) ROHIS',
-            'Musyawarah Kerja Daerah (Muskerda)',
-            'Workshop manajemen program & media',
-        ],
-        photo: '/documentation/02-muskerda.jpg',
-        captionTitle: 'Musyawarah & latihan kepemimpinan',
-        captionSub: 'Penguatan kapasitas pengurus ROHIS',
-        icon: Compass,
-    },
-    {
-        id: 'kepedulian',
-        label: 'Kepedulian',
-        shortDesc: 'Kolaborasi sosial dan kontribusi nyata di masyarakat.',
-        spotlightTitle: 'Aksi Kepedulian & Kolaborasi Sosial',
-        desc: 'Menggerakkan solidaritas pelajar Banyumas melalui bakti sosial, kolaborasi lingkungan, dan ruang silaturahmi yang memberi manfaat langsung.',
-        highlights: [
-            'Aksi sosial & kemanusiaan pelajar',
-            'Kolaborasi lintas komunitas Banyumas',
-            'Kemandirian program & kewirausahaan muda',
-        ],
-        photo: '/documentation/04-kegiatan.jpg',
-        captionTitle: 'Kebersamaan & kolaborasi kader',
-        captionSub: 'Aksi nyata pelajar Muslim Banyumas',
-        icon: Users,
-    },
-];
-
 const DEFAULT_DIVISIONS = [
     {
         id: 'sdm',
@@ -333,11 +271,6 @@ function DivisionPrograms({ divisions }) {
 
 
 export default function Programs({ cms }) {
-    const [activePillar, setActivePillar] = useState('pembinaan');
-
-    const selectedPillar =
-        PILLARS.find((p) => p.id === activePillar) || PILLARS[0];
-
     const divisions = DEFAULT_DIVISIONS.map((def, idx) => {
         const cmsDiv = Array.isArray(cms?.homePrograms)
             ? cms.homePrograms.find(
@@ -353,103 +286,20 @@ export default function Programs({ cms }) {
     });
 
     return (
-        <section id="program" aria-labelledby="program-title">
-            {/* 1. HEADER & 3 PILAR GERAK + SPOTLIGHT BERGAMBAR */}
-            <section className="rk-section">
-                <div className="rk-container">
-                    <div className="rk-section-head">
-                        <div>
-                            <Eyebrow>Gerak & Kaderisasi</Eyebrow>
-                            <h2 id="program-title" className="rk-section-title">Program & Kaderisasi</h2>
-                            <p className="rk-page-lead" style={{ marginTop: 12 }}>
-                                Tiga pilar gerak dan lima divisi yang saling menguatkan
-                                pelajar Muslim di Kabupaten Banyumas.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div
-                        className="rk-pillar-tabs"
-                        role="tablist"
-                        aria-label="Pilar program ROKABA"
-                    >
-                        {PILLARS.map((pillar) => {
-                            const Icon = pillar.icon;
-                            const active = pillar.id === activePillar;
-                            return (
-                                <button
-                                    key={pillar.id}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={active}
-                                    className={`rk-pillar-tab ${active ? 'is-active' : ''}`}
-                                    onClick={() => setActivePillar(pillar.id)}
-                                >
-                                    <span className="rk-pillar-tab-icon">
-                                        <Icon size={18} />
-                                    </span>
-                                    <span className="rk-pillar-tab-copy">
-                                        <strong>{pillar.label}</strong>
-                                        <small>{pillar.shortDesc}</small>
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <SoftCard className="rk-pillar-spotlight rk-pillar-spotlight--v3">
-                        <div className="rk-pillar-spotlight-copy">
-                            <GlassChip>Pilar {selectedPillar.label}</GlassChip>
-                            <h2 style={{ marginTop: 12 }}>
-                                {selectedPillar.spotlightTitle}
-                            </h2>
-                            <p style={{ marginTop: 10 }}>{selectedPillar.desc}</p>
-
-                            <ul className="rk-pillar-highlights" style={{ marginTop: 18 }}>
-                                {selectedPillar.highlights.map((item, i) => (
-                                    <li key={i}>
-                                        <CheckCircle2 size={17} />
-                                        <span>{item}</span>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <div style={{ marginTop: 22 }}>
-                                <PrimaryButton to="/agenda">
-                                    <span>Lihat kegiatan</span>
-                                    <ArrowRight size={16} />
-                                </PrimaryButton>
-                            </div>
-                        </div>
-
-                        <div className="rk-pillar-spotlight-media">
-                            <FramedPhoto
-                                src={selectedPillar.photo}
-                                alt={selectedPillar.spotlightTitle}
-                                captionTitle={selectedPillar.captionTitle}
-                                captionSub={selectedPillar.captionSub}
-                                aspectRatio="16 / 10.2"
-                            />
-                        </div>
-                    </SoftCard>
+        <section id="program" className="rk-section rk-division-section" aria-labelledby="division-program-title">
+            <div className="rk-container">
+                <div className="rk-division-heading">
+                    <span className="rk-brass-Rule" aria-hidden="true" />
+                    <h2 className="rk-section-title" id="division-program-title">
+                        Program kerja 5 divisi utama
+                    </h2>
+                    <p className="rk-section-desc">
+                        Setiap divisi menjalankan program kerja untuk mendukung
+                        pertumbuhan kader dan ROHIS sekolah.
+                    </p>
                 </div>
-            </section>
-
-            <section className="rk-section rk-division-section" aria-labelledby="division-program-title">
-                <div className="rk-container">
-                    <div className="rk-division-heading">
-                        <span className="rk-brass-Rule" aria-hidden="true" />
-                        <h2 className="rk-section-title" id="division-program-title">
-                            Program kerja 5 divisi utama
-                        </h2>
-                        <p className="rk-section-desc">
-                            Setiap divisi menjalankan program kerja untuk mendukung
-                            pertumbuhan kader dan ROHIS sekolah.
-                        </p>
-                    </div>
-                    <DivisionPrograms divisions={divisions} />
-                </div>
-            </section>
+                <DivisionPrograms divisions={divisions} />
+            </div>
         </section>
     );
 }
