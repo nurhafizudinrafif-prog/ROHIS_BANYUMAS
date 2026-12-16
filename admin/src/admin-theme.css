@@ -374,9 +374,24 @@ body::before {
 }
 @media (max-width: 1249px) {
   .admin-home-workspace { grid-template-columns: minmax(0, 1fr); }
-  .admin-section-nav-wrap { position: relative; top: auto; }
-  .admin-section-select { display: block; }
-  .admin-section-pills { display: none; }
+  .admin-section-nav-wrap { position: relative; top: auto; width: 100%; padding: 12px; }
+  .admin-section-select { display: none; }
+  .admin-section-pills {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .admin-section-pill {
+    flex: 0 1 auto;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    background: rgba(255, 253, 245, 0.78);
+    border: 1px solid rgba(18, 60, 45, 0.1);
+    white-space: nowrap;
+  }
+  .admin-section-pill.active::before { display: none; }
   .admin-home-body-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-live-preview-card { position: static; }
   .admin-live-preview-card:not(.mobile-open) { display: none; }

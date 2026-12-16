@@ -371,10 +371,10 @@
   }
 
   .admin-section-pills {
+    display: flex;
     flex-direction: row;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .admin-section-pill {

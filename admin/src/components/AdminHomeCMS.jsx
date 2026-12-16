@@ -274,29 +274,16 @@ export default function AdminHomeCMS({
 
       {/* Local Sub-Navigation matching Image 05 & 06 */}
       <div className="admin-section-nav-wrap admin-glass">
-        <div className="admin-section-select">
-          <label className="form-label-soft" htmlFor="admin-home-section">Bagian beranda</label>
-          <select
-            className="form-select-soft"
-            id="admin-home-section"
-            value={activeSubTab}
-            onChange={(e) => setActiveSubTab(e.target.value)}
-          >
-            {subSectionsList.map((sec) => (
-              <option key={sec.id} value={sec.id}>
-                {sec.short}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="admin-section-pills">
+        <div className="admin-section-nav-title">Bagian beranda</div>
+        <div className="admin-section-pills" role="tablist" aria-label="Pilih bagian beranda">
           {subSectionsList.map((sec) => (
             <button
               key={sec.id}
               type="button"
+              role="tab"
+              aria-selected={activeSubTab === sec.id}
               className={`admin-section-pill ${activeSubTab === sec.id ? 'active' : ''}`}
-              aria-pressed={activeSubTab === sec.id} onClick={() => setActiveSubTab(sec.id)}
+              onClick={() => setActiveSubTab(sec.id)}
             >
               {sec.label}
             </button>
