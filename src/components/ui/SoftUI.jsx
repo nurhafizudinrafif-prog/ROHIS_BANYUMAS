@@ -186,13 +186,8 @@ export function SmartImage({
 }) {
   const [tier, setTier] = useState(0);
 
-  // Replace generic stock unsplash URLs with real ROKABA documentation photos
   const localDocumentation = localDocumentationPhoto(src);
-  const normalizedSrc = localDocumentation || (
-    typeof src === 'string' && src.includes('unsplash.com')
-      ? '/documentation/hero.jpg'
-      : src
-  );
+  const normalizedSrc = localDocumentation || src;
 
   const driveId = extractDriveId(normalizedSrc);
   const candidates = driveId
