@@ -81,6 +81,13 @@ const schemas = {
   },
 };
 
+function inferSchoolType(item = {}) {
+  const raw = (item.type || item.level || item.school || item.name || '').toUpperCase();
+  if (/\bSMK[NS]?(?=\b|\d)/.test(raw)) return 'SMK';
+  if (/\bMA[NS]?(?=\b|\d)/.test(raw)) return 'MA';
+  return 'SMA';
+}
+
 export default function ContentManager() {
   const { type } = useParams();
   const dataCtx = useData();
@@ -137,8 +144,8 @@ export default function ContentManager() {
 
     // Category match
     if (categoryFilter !== 'Semua') {
-      if (type === 'schools' && item.type !== categoryFilter) return false;
-      if (item.category && item.category !== categoryFilter) return false;
+      if (type === 'schools' && inferSchoolType(item) !== categoryFilter) return false;
+      if (type !== 'schools' && (item.category || item.type) && (item.category || item.type) !== categoryFilter) return false;
     }
 
     // Events tab filter
@@ -408,13 +415,13 @@ export default function ContentManager() {
                           {item.address && <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{item.address}</div>}
                         </td>
                         <td>
-                          <span className="badge-soft-pine">{item.type || 'SMA'}</span>
+                          <span className="badge-soft-pine">{inferSchoolType(item)}</span>
                         </td>
                         <td style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
                           {item.pembina || 'Tim ROHIS Sekolah'}
                         </td>
                         <td style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                          {item.memberCount || 0}
+                          {item.memberCount ?? item.members ?? 0}
                         </td>
                       </>
                     )}
@@ -485,7 +492,7 @@ export default function ContentManager() {
                         {item.status === 'completed' ? 'Selesai' : 'Mendatang'}
                       </span>
                     )}
-                    {type === 'schools' && <span className="badge-soft-pine">{item.type || 'SMA'}</span>}
+                    {type === 'schools' && <span className="badge-soft-pine">{inferSchoolType(item)}</span>}
                     <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                       {item.date || item.author || item.pembina || item.location || ''}
                     </span>

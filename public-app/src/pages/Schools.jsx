@@ -66,16 +66,20 @@ export default function SchoolDirectory() {
         if (Array.isArray(cmsSchools) && cmsSchools.length > 0) {
             return cmsSchools.map((s, idx) => {
                 const fallback = DEFAULT_SCHOOLS[idx % DEFAULT_SCHOOLS.length];
-                const name = s.name || s.schoolName || fallback.name;
+                const rawName = s.school || s.schoolName || s.name || fallback.name;
+                const name = String(rawName).replace(/^ROHIS\s+/i, '').trim() || rawName;
+                const rohisName =
+                    s.rohisName ||
+                    (/^ROHIS\s+/i.test(s.name || '') ? s.name : `ROHIS ${name}`);
                 return {
                     id: s.id || `sch-${idx}`,
                     name,
                     level: detectLevel(name, s.level || s.type),
                     district: s.address || s.district || s.location || fallback.district,
-                    rohisName: s.rohisName || `ROHIS ${name}`,
+                    rohisName,
                     pembina: s.pembina || '',
                     contact: s.contact || '',
-                    memberCount: Number(s.memberCount) || 0,
+                    memberCount: Number(s.memberCount ?? s.members) || 0,
                     instagram: s.instagram || s.contact || fallback.instagram,
                     focus: s.focus || s.description || fallback.focus,
                 };

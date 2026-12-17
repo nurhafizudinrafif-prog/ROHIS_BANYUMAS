@@ -36,12 +36,12 @@
     inset 0 -3px 5px rgba(63, 83, 50, .16);
 }
 
-/* Progressive enhancement: the masked ring refracts only the backing pixels. */
+/* Progressive enhancement: the masked ring refracts only the backing pixels on public nav. */
 @supports (backdrop-filter: url('#rokaba-glass-edge')) and (mask-composite: exclude) {
-  :is(.rk-glass-nav, .admin-topbar, .admin-save-dock)::after {
+  :is(.rk-glass-nav, .admin-save-dock)::after {
     padding: 8px;
-    -webkit-backdrop-filter: url('#rokaba-glass-edge') blur(1px);
-    backdrop-filter: url('#rokaba-glass-edge') blur(1px);
+    -webkit-backdrop-filter: url('#rokaba-glass-edge') blur(8px);
+    backdrop-filter: url('#rokaba-glass-edge') blur(8px);
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask-composite: exclude;
   }

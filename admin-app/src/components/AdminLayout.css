@@ -1,8 +1,8 @@
 .admin-layout-wrapper {
   --nav-gutter: clamp(10px, 2.8vw, 36px);
   --dock-height: 62px;
-  --dock-bottom: max(10px, env(safe-area-inset-bottom));
-  --dock-space: calc(var(--dock-height) + var(--dock-bottom) + 14px);
+  --dock-bottom: max(12px, env(safe-area-inset-bottom));
+  --dock-space: calc(var(--dock-height) + var(--dock-bottom) + 36px);
   min-height: 100vh;
 }
 

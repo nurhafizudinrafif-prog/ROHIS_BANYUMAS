@@ -42,8 +42,28 @@ export function getGoogleDriveThumbnail(url) {
   return `https://drive.google.com/thumbnail?id=${fileId}&sz=w600`;
 }
 
+const BUNDLED_DOCUMENTATION = {
+  '1PUOOkf_OLutx7LItdz6_7U7cNRtd1XrB': '/documentation/01-kebersamaan.jpg',
+  '1FSPbsFV9dStzLQsxXRi3VdOj_FfE-BKJ': '/documentation/02-muskerda.jpg',
+  '1D26IYfzW_4GuBuTxbiELEyPbE8z6CGoV': '/documentation/03-kajian.jpg',
+  '12Hg2mUTC7wH-Tse3oAjONPAyRljJ87CJ': '/documentation/04-kegiatan.jpg',
+  '1HdH8cv2QHiUo8UByGHFFm3ASIDh5-2JU': '/documentation/05-workshop.jpg',
+  '1RBwhz_vc2aPWPjAIdGpKR8YnMXOVBDCA': '/documentation/06-ketua-akhwat.jpg',
+};
+
+function getBundledDocumentationUrl(url) {
+  if (!url || typeof url !== 'string') return null;
+  const id = Object.keys(BUNDLED_DOCUMENTATION).find((key) => url.includes(key));
+  return id ? BUNDLED_DOCUMENTATION[id] : null;
+}
+
 export function getDirectImageUrl(url) {
   if (!url || typeof url !== 'string') return '';
+  const bundled = getBundledDocumentationUrl(url);
+  if (bundled) return bundled;
+  if (url.includes('youtube.com') || url.includes('youtu.be')) {
+    return getYouTubeThumbnail(url) || url;
+  }
   if (isGoogleDriveUrl(url)) {
     return getGoogleDriveDirectImageUrl(url);
   }
@@ -98,12 +118,13 @@ export function getInstagramEmbedUrl(url) {
 
 export function isVideoMedia(mediaItem) {
   if (!mediaItem) return false;
-  if (mediaItem.type === 'video') return true;
-  const url = (mediaItem.url || '').toLowerCase();
+  if (typeof mediaItem === 'object' && mediaItem.type === 'video') return true;
+  const url = (typeof mediaItem === 'string' ? mediaItem : mediaItem.url || '').toLowerCase();
+  if (!url) return false;
   if (url.includes('youtube.com') || url.includes('youtu.be')) return true;
   if (url.includes('tiktok.com')) return true;
   if (url.includes('instagram.com/reel')) return true;
-  if (isGoogleDriveUrl(url) && (mediaItem.type === 'video' || url.includes('video') || url.includes('mp4'))) return true;
+  if (isGoogleDriveUrl(url) && ((typeof mediaItem === 'object' && mediaItem.type === 'video') || url.includes('video') || url.includes('mp4'))) return true;
   if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) return true;
   return false;
 }
@@ -120,6 +141,8 @@ export function getMediaEmbedUrl(url) {
 export function getMediaThumbnail(mediaItem) {
   if (!mediaItem || !mediaItem.url) return '';
   const url = mediaItem.url;
+  const bundled = getBundledDocumentationUrl(url);
+  if (bundled) return bundled;
   if (isVideoMedia(mediaItem)) {
     const ytThumb = getYouTubeThumbnail(url);
     if (ytThumb) return ytThumb;

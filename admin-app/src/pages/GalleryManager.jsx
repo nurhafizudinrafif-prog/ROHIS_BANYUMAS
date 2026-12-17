@@ -27,7 +27,7 @@ export default function GalleryManager() {
   const { gallery, updateData, addAuditLog } = useData();
   const { user } = useAuth();
 
-  const [mediaTypeTab, setMediaTypeTab] = useState('Foto'); // 'Foto' | 'Video' | 'Semua'
+  const [mediaTypeTab, setMediaTypeTab] = useState('Semua'); // 'Semua' | 'Foto' | 'Video'
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteConfirmItem, setDeleteConfirmItem] = useState(null);
@@ -46,16 +46,22 @@ export default function GalleryManager() {
 
   const filteredAlbums = useMemo(() => {
     return (gallery || []).filter((album) => {
-      // Determine if album is video or photo based on its media or type property
+      // Determine if album includes video and/or photo identically to Public /gallery
+      const rawType = String(album.type || '').toLowerCase();
+      const rawImg = album.coverImage || album.image || '';
       const hasVideo =
-        album.type === 'video' ||
-        album.media?.some((m) => isVideoMedia(m.url) || m.type === 'video');
+        rawType === 'video' ||
+        isVideoMedia(rawImg) ||
+        album.media?.some((m) => isVideoMedia(m) || m?.type === 'video');
+      const hasPhoto =
+        rawType !== 'video' ||
+        album.media?.some((m) => m && !isVideoMedia(m) && m?.type !== 'video');
       const matchesType =
         mediaTypeTab === 'Semua'
           ? true
           : mediaTypeTab === 'Video'
           ? hasVideo
-          : !hasVideo;
+          : hasPhoto;
 
       const matchesSearch =
         (album.title || '').toLowerCase().includes(search.toLowerCase()) ||
@@ -189,7 +195,7 @@ export default function GalleryManager() {
       {/* Filter Row: Foto / Video tabs & Search */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', gap: '0.5rem', background: 'var(--surface-bg)', padding: '0.25rem', borderRadius: 'var(--radius-full)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--soft-shadow-sm)' }}>
-          {['Foto', 'Video', 'Semua'].map((tab) => (
+          {['Semua', 'Foto', 'Video'].map((tab) => (
             <button
               key={tab}
               type="button"

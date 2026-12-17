@@ -139,7 +139,7 @@ export default function Events() {
             return {
                 id: evt.id || fallback.id || `evt-${idx}`,
                 title: evt.title || evt.name || fallback.title,
-                category: evt.category || fallback.category || 'Kajian',
+                category: evt.category || evt.type || fallback.category || 'Kajian',
                 date: formatIndonesianDate(rawDate) || rawDate,
                 rawDate,
                 shortDate: evt.shortDate || getShortDate(rawDate, idx),
@@ -153,6 +153,19 @@ export default function Events() {
             };
         });
     }, [cmsEvents]);
+
+    const eventCategories = useMemo(() => {
+        const known = new Set(EVENT_CATEGORIES.map((c) => c.key.toLowerCase()));
+        const extras = [];
+        events.forEach((evt) => {
+            const cat = (evt.category || '').trim();
+            if (cat && !known.has(cat.toLowerCase())) {
+                known.add(cat.toLowerCase());
+                extras.push({ key: cat, label: cat, icon: ListFilter });
+            }
+        });
+        return [...EVENT_CATEGORIES, ...extras];
+    }, [events]);
 
     const filteredEvents = useMemo(() => {
         return events.filter((evt) => {
@@ -191,7 +204,7 @@ export default function Events() {
                             role="tablist"
                             aria-label="Kategori agenda"
                         >
-                            {EVENT_CATEGORIES.map((cat) => {
+                            {eventCategories.map((cat) => {
                                 const IconComp = cat.icon;
                                 const active = category === cat.key;
                                 return (

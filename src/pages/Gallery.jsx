@@ -108,6 +108,20 @@ const FILTERS = [
     { key: 'Organisasi', label: 'Organisasi', icon: Users },
 ];
 
+function isVideoUrl(url = '') {
+    if (!url || typeof url !== 'string') return false;
+    return (
+        /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url) ||
+        /youtube\.com|youtu\.be|tiktok\.com|instagram\.com\/reel/i.test(url)
+    );
+}
+
+function getYouTubeThumb(url = '') {
+    if (!url || typeof url !== 'string') return '';
+    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/);
+    return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : '';
+}
+
 export default function Gallery() {
     const { cms } = useData();
     const [activeFilter, setActiveFilter] = useState('Semua');
@@ -130,17 +144,32 @@ export default function Gallery() {
                 : DEFAULT_GALLERY;
         return raw.map((g, idx) => {
             const fallback = DEFAULT_GALLERY[idx % DEFAULT_GALLERY.length];
-            const firstMediaUrl = Array.isArray(g.media) && g.media[0]?.url ? g.media[0].url : '';
+            const mediaList = Array.isArray(g.media) ? g.media : [];
+            const firstImageMedia = mediaList.find((m) => m?.url && m.type !== 'video' && !isVideoUrl(m.url));
+            const firstMediaUrl = firstImageMedia?.url || mediaList[0]?.url || '';
             const rawImg = g.coverImage || g.image || g.url || g.photo || firstMediaUrl;
-            const rawType = String(g.type || fallback.type || 'Foto').toLowerCase();
+            const ytThumb = getYouTubeThumb(rawImg) || getYouTubeThumb(mediaList.find((m) => isVideoUrl(m?.url))?.url || '');
+            const resolvedImage = isVideoUrl(rawImg) && ytThumb
+                ? ytThumb
+                : resolvePhotoUrl(rawImg, ytThumb || fallback.image);
+            const rawType = String(g.type || '').toLowerCase();
+            const hasVideo =
+                rawType === 'video' ||
+                isVideoUrl(rawImg) ||
+                mediaList.some((m) => m?.type === 'video' || isVideoUrl(m?.url));
+            const hasPhoto =
+                rawType !== 'video' ||
+                mediaList.some((m) => m && m.type !== 'video' && !isVideoUrl(m.url));
             return {
                 id: g.id || fallback.id || `gal-${idx}`,
                 title: g.title || g.caption || fallback.title,
                 subtitle: g.description || g.subtitle || g.location || fallback.subtitle,
                 category: g.category || fallback.category || 'Dokumentasi',
                 type: rawType === 'video' ? 'Video' : 'Foto',
+                hasVideo,
+                hasPhoto,
                 date: g.date || fallback.date || '2026',
-                image: resolvePhotoUrl(rawImg, fallback.image),
+                image: resolvedImage,
                 featured: idx === 0,
             };
         });
@@ -176,10 +205,8 @@ export default function Gallery() {
         return items.filter((item) => {
             const matchFilter =
                 activeFilter === 'Semua' ||
-                (activeFilter === 'Foto' &&
-                    item.type.toLowerCase() === 'foto') ||
-                (activeFilter === 'Video' &&
-                    item.type.toLowerCase() === 'video') ||
+                (activeFilter === 'Foto' && item.hasPhoto) ||
+                (activeFilter === 'Video' && item.hasVideo) ||
                 item.category.toLowerCase() === activeFilter.toLowerCase();
             const matchQuery =
                 !q ||

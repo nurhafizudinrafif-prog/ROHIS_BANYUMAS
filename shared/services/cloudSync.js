@@ -38,36 +38,46 @@ function isJsonResponse(res) {
   return ct.includes('application/json');
 }
 
-/**
- * Fetch data with Resilient Secure Fallback:
- * Level 1: Secure Backend Proxy (/api/sync?key=...)
- * Level 2: LocalStorage (sanitized & verified)
- * Level 3: Verified Static JS Fallback
- */
-export async function fetchData(key) {
-  // Level 1: Secure Proxy (/api/sync)
+const LOCAL_EDITS_KEY = 'rokaba:__local_edits';
+
+function getLocalEditsMap() {
   try {
-    const apiRes = await fetch(getSyncEndpoint(`?key=${encodeURIComponent(key)}`));
-    if (apiRes.ok && isJsonResponse(apiRes)) {
-      const json = await apiRes.json();
-      if (json && json.result !== null && json.result !== undefined) {
-        const { safeData, wasQuarantined } = sanitizeAndProtect(key, json.result);
-        if (wasQuarantined) {
-          console.warn(`[CloudSync] Data for ${key} quarantined by client firewall. Using verified fallback.`);
-        }
-        try {
-          if (typeof localStorage !== 'undefined') {
-            localStorage.setItem(key, JSON.stringify(safeData));
-          }
-        } catch { /* localStorage might be full */ }
-        return safeData;
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(LOCAL_EDITS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    }
+  } catch { /* ignore */ }
+  return {};
+}
+
+function markLocalEdit(key) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const map = getLocalEditsMap();
+      map[key] = Date.now();
+      localStorage.setItem(LOCAL_EDITS_KEY, JSON.stringify(map));
+    }
+  } catch { /* ignore */ }
+}
+
+function clearLocalEdit(key) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const map = getLocalEditsMap();
+      if (map[key]) {
+        delete map[key];
+        localStorage.setItem(LOCAL_EDITS_KEY, JSON.stringify(map));
       }
     }
-  } catch {
-    // Network / offline, proceed to LocalStorage
-  }
+  } catch { /* ignore */ }
+}
 
-  // Level 2: LocalStorage (verified & auto-purged if poisoned)
+function hasLocalEdit(key) {
+  const map = getLocalEditsMap();
+  return Boolean(map && map[key]);
+}
+
+function readVerifiedLocalStorage(key) {
   try {
     if (typeof localStorage !== 'undefined') {
       const cached = localStorage.getItem(key);
@@ -83,6 +93,48 @@ export async function fetchData(key) {
   } catch (err) {
     console.warn(`[CloudSync] LocalStorage read failed for ${key}:`, err.message);
   }
+  return null;
+}
+
+/**
+ * Fetch data with Resilient Secure Fallback:
+ * Level 1: Secure Backend Proxy (/api/sync?key=...)
+ * Level 2: LocalStorage (sanitized & verified)
+ * Level 3: Verified Static JS Fallback
+ */
+export async function fetchData(key) {
+  // Level 1: Secure Proxy (/api/sync)
+  try {
+    const apiRes = await fetch(getSyncEndpoint(`?key=${encodeURIComponent(key)}`));
+    if (apiRes.ok && isJsonResponse(apiRes)) {
+      const json = await apiRes.json();
+      if (json && json.fallback && hasLocalEdit(key)) {
+        const localSaved = readVerifiedLocalStorage(key);
+        if (localSaved !== null) return localSaved;
+      }
+      if (json && json.result !== null && json.result !== undefined) {
+        const { safeData, wasQuarantined } = sanitizeAndProtect(key, json.result);
+        if (wasQuarantined) {
+          console.warn(`[CloudSync] Data for ${key} quarantined by client firewall. Using verified fallback.`);
+        }
+        if (!json.fallback) {
+          clearLocalEdit(key);
+        }
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(key, JSON.stringify(safeData));
+          }
+        } catch { /* localStorage might be full */ }
+        return safeData;
+      }
+    }
+  } catch {
+    // Network / offline, proceed to LocalStorage
+  }
+
+  // Level 2: LocalStorage (verified & auto-purged if poisoned)
+  const localData = readVerifiedLocalStorage(key);
+  if (localData !== null) return localData;
 
   // Level 3: Verified static fallback data
   return fallbackData[key] || null;
@@ -116,6 +168,7 @@ export async function saveData(key, value) {
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(key, jsonValue);
+      markLocalEdit(key);
     }
   } catch { /* localStorage might be full */ }
 
@@ -129,6 +182,11 @@ export async function saveData(key, value) {
     });
 
     if (response.ok && isJsonResponse(response)) {
+      const resJson = await response.json().catch(() => ({}));
+      if (resJson && resJson.warning) {
+        return { success: true, source: 'local', warning: resJson.warning };
+      }
+      clearLocalEdit(key);
       return { success: true, source: 'cloud' };
     }
 
@@ -153,6 +211,7 @@ export async function deleteData(key) {
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(key);
+      clearLocalEdit(key);
     }
   } catch { /* ignore */ }
 
@@ -199,11 +258,21 @@ export async function fetchAllData() {
       if (json && json.result && typeof json.result === 'object') {
         const results = {};
         for (const key of keys) {
+          if (json.fallback && hasLocalEdit(key)) {
+            const localSaved = readVerifiedLocalStorage(key);
+            if (localSaved !== null) {
+              results[key] = localSaved;
+              continue;
+            }
+          }
           const raw = json.result[key] !== undefined && json.result[key] !== null
             ? json.result[key]
             : (fallbackData[key] || null);
           const { safeData } = sanitizeAndProtect(key, raw);
           results[key] = safeData;
+          if (!json.fallback) {
+            clearLocalEdit(key);
+          }
           try {
             if (typeof localStorage !== 'undefined' && results[key]) {
               localStorage.setItem(key, JSON.stringify(results[key]));
