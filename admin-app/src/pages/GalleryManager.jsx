@@ -464,7 +464,7 @@ export default function GalleryManager() {
                 {/* Cover File Upload */}
                 <div style={{ marginTop: '0.5rem' }}>
                   <ImageUploadField
-                    label={albumForm.type === 'Video' ? 'Foto Sampul Video (Thumbnail)' : 'Foto Utama'}
+                    label={albumForm.type === 'Video' ? 'Foto Sampul Video (Thumbnail)' : 'Foto Utama'} cropRatio="16:9"
                     value={albumForm.coverImage}
                     onChange={(val) => setAlbumForm({ ...albumForm, coverImage: val })}
                     placeholder="Upload file atau tempel link Google Drive/URL..."

@@ -487,7 +487,7 @@ export default function TeamManager() {
                 {/* Foto Pengurus */}
                 <div style={{ marginTop: '0.5rem' }}>
                   <ImageUploadField
-                    label="Foto Resmi Pengurus"
+                    label="Foto Resmi Pengurus" cropRatio="11:10"
                     value={formData.photo}
                     onChange={(val) => setFormData({ ...formData, photo: val })}
                     placeholder="Upload foto profil atau tempel Google Drive..."

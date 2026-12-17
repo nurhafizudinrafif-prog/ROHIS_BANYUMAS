@@ -1,6 +1,8 @@
-import { useState, useRef } from 'react';
-import { Upload, Trash2, Image as ImageIcon, RefreshCw } from 'lucide-react';
-import { getDirectImageUrl, extractGoogleDriveId } from '../utils/media';
+import { useState, useRef, useEffect } from 'react';
+import { Upload, Trash2, Image as ImageIcon, RefreshCw, Crop } from 'lucide-react';
+import { extractGoogleDriveId } from '../utils/media';
+import PhotoCropDialog from './PhotoCropDialog';
+import { photoSources } from '../utils/photoCrop';
 
 export default function ImageUploadField({
   label,
@@ -10,9 +12,14 @@ export default function ImageUploadField({
   tip,
   required = false,
   aspectRatioHint,
+  cropRatio = "original",
 }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(0);
+  const [cropSpec, setCropSpec] = useState(null);
+  const cropCounter = useRef(0);
+  useEffect(() => { setLoadError(false); setPreviewIndex(0); }, [value]);
   const fileInputRef = useRef(null);
 
   const handleFileChange = (e) => {
@@ -39,50 +46,8 @@ export default function ImageUploadField({
         return;
       }
 
-      if (file.type.includes('svg') || file.size < 50 * 1024) {
-        onChange(rawData);
-        setIsProcessing(false);
-        return;
-      }
-
-      const img = new Image();
-      img.onload = () => {
-        try {
-          let w = img.width;
-          let h = img.height;
-          const maxDim = 800;
-
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, 0, 0, w, h);
-
-          const compressed = canvas.toDataURL('image/jpeg', 0.82);
-          onChange(compressed);
-        } catch {
-          onChange(rawData);
-        } finally {
-          setIsProcessing(false);
-        }
-      };
-      img.onerror = () => {
-        onChange(rawData);
-        setIsProcessing(false);
-      };
-      img.src = rawData;
+      setCropSpec({ source: rawData, fromUpload: true, id: ++cropCounter.current });
+      setIsProcessing(false);
     };
     reader.onerror = () => {
       setIsProcessing(false);
@@ -95,7 +60,8 @@ export default function ImageUploadField({
   const isDataUrl = typeof value === 'string' && value.startsWith('data:image');
   const driveId = typeof value === 'string' ? extractGoogleDriveId(value) : null;
   const isDrive = Boolean(driveId);
-  const displaySrc = typeof value === 'string' && value ? getDirectImageUrl(value) : '';
+  const candidates = photoSources(value);
+  const displaySrc = candidates[previewIndex] || '';
 
   return (
     <div style={{ marginBottom: '1.25rem' }}>
@@ -198,14 +164,14 @@ export default function ImageUploadField({
               justifyContent: 'center',
             }}
           >
-            {!loadError ? (
+            {!loadError && displaySrc ? (
               <img
                 src={displaySrc}
                 alt="Pratinjau Foto"
                 referrerPolicy="no-referrer"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onError={() => {
-                  if (driveId) setLoadError(false);
+                  if (previewIndex + 1 < candidates.length) setPreviewIndex(i => i + 1);
                   else setLoadError(true);
                 }}
               />
@@ -249,7 +215,16 @@ export default function ImageUploadField({
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
+          <div className="photo-upload-actions">
+            <button
+              type="button"
+              className="btn-secondary-soft"
+              style={{ padding: '0.4rem 0.65rem', fontSize: '0.75rem' }}
+              onClick={() => setCropSpec({ source: value, fromUpload: false, id: ++cropCounter.current })}
+              title="Crop, zoom, dan atur posisi foto"
+            >
+              <Crop size={14} /> Atur foto
+            </button>
             <button
               type="button"
               className="btn-secondary-soft"
@@ -274,6 +249,15 @@ export default function ImageUploadField({
           </div>
         </div>
       )}
+
+      {cropSpec && <PhotoCropDialog key={cropSpec.id}
+        source={cropSpec.source}
+        fromUpload={cropSpec.fromUpload}
+        initialRatio={cropRatio}
+        onChooseFile={() => fileInputRef.current?.click()}
+        onClose={() => setCropSpec(null)}
+        onApply={next => { onChange(next); setLoadError(false); setPreviewIndex(0); setCropSpec(null); }}
+      />}
 
       {tip && (
         <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.35rem', marginBottom: 0 }}>

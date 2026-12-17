@@ -378,7 +378,7 @@ export default function AdminHomeCMS({
               </div>
 
               <ImageUploadField
-                label="Foto utama"
+                label="Foto utama" cropRatio="16:10.8"
                 value={formData.hero?.photoUrl || ''}
                 onChange={(val) => updateHero('photoUrl', val)}
                 placeholder="Pilih file foto atau tempel URL..."
@@ -448,7 +448,7 @@ export default function AdminHomeCMS({
                     Ketua Umum
                   </div>
                   <ImageUploadField
-                    label="Foto Ketua Umum"
+                    label="Foto Ketua Umum" cropRatio="1:1.08"
                     value={formData.sambutan?.ketuaUmumPhoto || ''}
                     onChange={(val) => updateSambutan('ketuaUmumPhoto', val)}
                     placeholder="Link / upload foto Ketua Umum..."
@@ -477,7 +477,7 @@ export default function AdminHomeCMS({
                     Ketua Akhwat
                   </div>
                   <ImageUploadField
-                    label="Foto Ketua Akhwat"
+                    label="Foto Ketua Akhwat" cropRatio="1:1.08"
                     value={formData.sambutan?.ketuaAkhwatPhoto || ''}
                     onChange={(val) => updateSambutan('ketuaAkhwatPhoto', val)}
                     placeholder="Link / upload foto Ketua Akhwat..."
@@ -506,7 +506,7 @@ export default function AdminHomeCMS({
                     Ketua Ikhwan
                   </div>
                   <ImageUploadField
-                    label="Foto Ketua Ikhwan"
+                    label="Foto Ketua Ikhwan" cropRatio="1:1.08"
                     value={formData.sambutan?.ketuaIkhwanPhoto || ''}
                     onChange={(val) => updateSambutan('ketuaIkhwanPhoto', val)}
                     placeholder="Link / upload foto Ketua Ikhwan..."
@@ -596,7 +596,7 @@ export default function AdminHomeCMS({
             {/* Right Photo */}
             <div>
               <ImageUploadField
-                label="Foto dokumentasi"
+                label="Foto dokumentasi" cropRatio="16:10"
                 value={formData.about?.photoUrl || ''}
                 onChange={(val) => updateAbout('photoUrl', val)}
                 placeholder="Pilih file foto atau tempel URL..."
