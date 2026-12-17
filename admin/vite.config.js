@@ -105,6 +105,7 @@ export default defineConfig({
     },
   },
   resolve: {
+    dedupe: ['react', 'react-dom', 'lucide-react'],
     alias: {
       '@shared': import.meta.dirname + '/../shared',
     },

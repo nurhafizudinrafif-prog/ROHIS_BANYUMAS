@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import { fetchCmsData, getDriveImageUrl } from '../services/cmsService';
 import { DEFAULT_ARTICLES } from './Articles';
+import ArticleBlocks from '@shared/components/ArticleBlocks.jsx';
+import { getArticleBlocks } from '@shared/services/articleBlocks.js';
+import '@shared/styles/article-blocks.css';
 import {
     Eyebrow,
     FramedPhoto,
@@ -76,6 +79,7 @@ export default function ArticleDetail() {
                     fallback.quote ||
                     'Belajar yang tertib dan organisasi yang sehat akan saling menguatkan.',
                 paragraphs,
+                blocks: getArticleBlocks(item, fallback),
             };
         });
     }, [cms]);
@@ -144,59 +148,7 @@ export default function ArticleDetail() {
                             className="rk-detail-body-card rk-article-reading-card-v3"
                             style={{ marginTop: 24 }}
                         >
-                            {/* BAGIAN ATAS: TEKS PENGANTAR + FOTO INLINE DI KANAN (PAPAN 08-ARTIKEL-PC) */}
-                            <div className="rk-article-detail-top-split">
-                                <div className="rk-article-detail-intro-col">
-                                    <p className="rk-detail-lead rk-detail-lead--accent">
-                                        {article.excerpt}
-                                    </p>
-                                    <p className="rk-body-text" style={{ marginTop: 14 }}>
-                                        {article.paragraphs[0]}
-                                    </p>
-                                </div>
-
-                                <div className="rk-article-detail-photo-col">
-                                    <FramedPhoto
-                                        src={article.image}
-                                        alt={article.title}
-                                        captionTitle="Literasi & kajian pelajar"
-                                        captionSub="ROHIS Kabupaten Banyumas"
-                                        aspectRatio="16 / 10.5"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* POIN PEGANGAN BERNOMOR */}
-                            {article.takeaways && article.takeaways.length > 0 && (
-                                <div className="rk-article-takeaways-box">
-                                    <h2 className="rk-detail-subheading">
-                                        Tiga pegangan sederhana
-                                    </h2>
-                                    <ol className="rk-numbered-takeaways">
-                                        {article.takeaways.map((point, idx) => (
-                                            <li key={idx}>
-                                                <span className="rk-takeaway-num">
-                                                    {idx + 1}
-                                                </span>
-                                                <span>{point}</span>
-                                            </li>
-                                        ))}
-                                    </ol>
-                                </div>
-                            )}
-
-                            {/* PARAGRAF LANJUTAN */}
-                            <div className="rk-detail-prose" style={{ marginTop: 18 }}>
-                                {article.paragraphs.slice(1).map((p, idx) => (
-                                    <p key={idx}>{p}</p>
-                                ))}
-                            </div>
-
-                            {/* KUTIPAN */}
-                            <div className="rk-quote-callout">
-                                <Quote size={20} className="rk-quote-callout-icon" />
-                                <blockquote>“{article.quote}”</blockquote>
-                            </div>
+                            <ArticleBlocks blocks={article.blocks} title={article.title} />
 
                             {/* BAGIKAN ARTIKEL */}
                             <div className="rk-detail-footer-bar">

@@ -76,6 +76,7 @@ export default defineConfig({
     },
   ],
   resolve: {
+    dedupe: ['react', 'react-dom', 'lucide-react'],
     alias: {
       '@shared': path.resolve(__dirname, './shared'),
     },

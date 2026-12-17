@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, lazy, Suspense } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useData } from '../context/DataContext';
 import { useAuth } from '../context/AuthContext';
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import AdminHomeCMS from '../components/AdminHomeCMS';
 import ImageUploadField from '../components/ImageUploadField';
+const ArticleEditor = lazy(() => import('../components/ArticleEditor'));
 import { getDirectImageUrl } from '../utils/media';
 
 const schemas = {
@@ -156,10 +157,10 @@ export default function ContentManager() {
     setIsNew(true);
   };
 
-  const handleSave = async (e) => {
+  const handleSave = async (e, articleDraft) => {
     if (e) e.preventDefault();
     if (!editing) return;
-    let itemToSave = { ...editing };
+    let itemToSave = { ...(articleDraft || editing) };
 
     // Auto slug
     if (type === 'articles' && !itemToSave.slug && itemToSave.title) {
@@ -171,12 +172,14 @@ export default function ContentManager() {
 
     let updated;
     if (isNew) {
-      updated = [itemToSave, ...items];
+      updated = [itemToSave, ...items.filter(i => String(i.id) !== String(itemToSave.id))];
     } else {
       updated = items.map((i) => (String(i.id) === String(itemToSave.id) ? itemToSave : i));
     }
 
-    await dataCtx.updateData(type, updated);
+    const result = await dataCtx.updateData(type, updated);
+    if (type === 'articles' && result?.success === false) throw new Error(result.error || 'Gagal menyimpan artikel.');
+    if (type === 'articles' && result?.source === 'local') window.alert('Artikel disimpan di perangkat ini, tetapi belum tersinkron ke website publik. Silakan periksa koneksi.');
     setEditing(null);
     setIsNew(false);
 
@@ -520,7 +523,8 @@ export default function ContentManager() {
       </div>
 
       {/* ═══════ Responsive Edit Modal (Image 07 Upper Left) ═══════ */}
-      {editing && (
+      {editing && type === "articles" && <Suspense fallback={<div className="modal-backdrop-responsive"><div className="admin-soft-card" style={{padding:24}}>Memuat editor artikel...</div></div>}><ArticleEditor key={editing.id} article={editing} index={items.findIndex(i => String(i.id) === String(editing.id))} isNew={isNew} existingSlugs={items.filter(i => String(i.id) !== String(editing.id)).map(i => i.slug)} onClose={() => {setEditing(null);setIsNew(false);}} onSave={item => handleSave(null,item)} /></Suspense>}
+      {editing && type !== "articles" && (
         <div
           className="modal-backdrop-responsive"
           onClick={(e) => {
