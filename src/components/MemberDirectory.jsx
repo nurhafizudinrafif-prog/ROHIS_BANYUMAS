@@ -105,7 +105,7 @@ function resolveMemberPhoto(raw, name = '') {
         }
     }
     if (!raw) return '';
-    if (raw.startsWith('http') || raw.startsWith('/')) return raw;
+    if (/^data:image\//i.test(raw) || raw.startsWith('http') || raw.startsWith('/')) return raw;
     return getDriveImageUrl(raw);
 }
 
@@ -188,49 +188,20 @@ export default function MemberDirectory({ cmsMembers }) {
     const [activeDivision, setActiveDivision] = useState('Semua');
     const [query, setQuery] = useState('');
 
-    // Merge CMS members with the 45-member roster so the directory always has the complete 45-member structure
+    // Use exact CMS member list whenever available so add/edit/delete in Admin reflects immediately
     const members = useMemo(() => {
-        if (Array.isArray(cmsMembers) && cmsMembers.length >= 45) {
+        if (Array.isArray(cmsMembers) && cmsMembers.length > 0) {
             return cmsMembers.map((m, i) => ({
                 id: m.id || `cms-${i}`,
                 name: m.name || 'Pengurus ROKABA',
                 role: m.role || m.position || 'Anggota',
-                division: normalizeDivision(m.division || m.department),
+                division: normalizeDivision(m.division || m.shortDivision || m.department),
                 school: m.school || 'ROHIS Kabupaten Banyumas',
                 instagram: resolveInstagramHandle(m.instagram),
                 photo: resolveMemberPhoto(m.photo || m.image, m.name),
             }));
         }
-
-        // If CMS has partial members (e.g., leaders), overlay them onto DEFAULT_ROKABA_MEMBERS
-        const base = [...DEFAULT_ROKABA_MEMBERS];
-        if (Array.isArray(cmsMembers) && cmsMembers.length > 0) {
-            cmsMembers.forEach((cm, idx) => {
-                const matchIdx = base.findIndex(
-                    (b) =>
-                        b.name.toLowerCase() === (cm.name || '').toLowerCase() ||
-                        b.role.toLowerCase() === (cm.role || '').toLowerCase()
-                );
-                const resolved = {
-                    id: cm.id || `cms-${idx}`,
-                    name: cm.name || base[matchIdx]?.name || 'Pengurus ROKABA',
-                    role: cm.role || cm.position || base[matchIdx]?.role || 'Pengurus',
-                    division: normalizeDivision(
-                        cm.division || base[matchIdx]?.division || 'BPH'
-                    ),
-                    school: cm.school || base[matchIdx]?.school || 'ROHIS Kabupaten Banyumas',
-                    instagram: resolveInstagramHandle(cm.instagram),
-                    photo: resolveMemberPhoto(
-                        cm.photo || cm.image || base[matchIdx]?.photo || '',
-                        cm.name || base[matchIdx]?.name || ''
-                    ),
-                };
-                if (matchIdx >= 0) {
-                    base[matchIdx] = resolved;
-                }
-            });
-        }
-        return base.map((item) => ({
+        return DEFAULT_ROKABA_MEMBERS.map((item) => ({
             ...item,
             photo: resolveMemberPhoto(item.photo, item.name),
         }));

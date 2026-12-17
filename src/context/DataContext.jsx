@@ -1,8 +1,8 @@
 // DataContext - Centralized State Management with Cloud Sync
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { fetchData, saveData } from '@shared/services/cloudSync.js';
 import { fallbackData } from '@shared/data/fallback.js';
-import { fetchPublicData } from '../services/cmsService';
+import { fetchPublicData, mapRawToCmsShape } from '../services/cmsService';
 
 const DataContext = createContext(null);
 
@@ -67,9 +67,22 @@ export function DataProvider({ children }) {
     };
     window.addEventListener('focus', handleRevalidate);
     window.addEventListener('storage', handleRevalidate);
+    let bc;
+    try {
+      bc = new BroadcastChannel('rokaba_realtime_sync');
+      bc.onmessage = (event) => {
+        const { key, value } = event.data || {};
+        if (typeof key === 'string' && key.startsWith('rokaba:')) {
+          const shortKey = key.replace('rokaba:', '');
+          setData((prev) => ({ ...prev, [shortKey]: value }));
+          setLastSync(new Date());
+        }
+      };
+    } catch { /* ignore */ }
     return () => {
       window.removeEventListener('focus', handleRevalidate);
       window.removeEventListener('storage', handleRevalidate);
+      if (bc) bc.close();
     };
   }, [loadAllData]);
 
@@ -91,8 +104,11 @@ export function DataProvider({ children }) {
     return result;
   }, []);
 
+  const cms = useMemo(() => mapRawToCmsShape(data), [data]);
+
   const value = {
     ...data,
+    cms,
     loading,
     error,
     lastSync,

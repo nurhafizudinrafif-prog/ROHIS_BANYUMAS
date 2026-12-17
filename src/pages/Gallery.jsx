@@ -16,7 +16,8 @@ import {
     ChevronLeft,
     ChevronRight,
 } from 'lucide-react';
-import { fetchCmsData, getDriveImageUrl } from '../services/cmsService';
+import { resolvePhotoUrl } from '../services/cmsService';
+import { useData } from '../context/DataContext';
 import {
     Eyebrow,
     SmartImage,
@@ -107,14 +108,8 @@ const FILTERS = [
     { key: 'Organisasi', label: 'Organisasi', icon: Users },
 ];
 
-function resolvePhotoUrl(raw, fallback) {
-    if (!raw) return fallback;
-    if (raw.startsWith('http') || raw.startsWith('/')) return raw;
-    return getDriveImageUrl(raw);
-}
-
 export default function Gallery() {
-    const [cms, setCms] = useState(null);
+    const { cms } = useData();
     const [activeFilter, setActiveFilter] = useState('Semua');
     const [query, setQuery] = useState('');
     const [lightboxIdx, setLightboxIdx] = useState(-1);
@@ -128,16 +123,6 @@ export default function Gallery() {
         delete document.documentElement.dataset.rkPhotoTransition;
     }, []);
 
-    useEffect(() => {
-        let mounted = true;
-        fetchCmsData().then((data) => {
-            if (mounted && data) setCms(data);
-        });
-        return () => {
-            mounted = false;
-        };
-    }, []);
-
     const items = useMemo(() => {
         const raw =
             Array.isArray(cms?.gallery) && cms.gallery.length > 0
@@ -145,18 +130,46 @@ export default function Gallery() {
                 : DEFAULT_GALLERY;
         return raw.map((g, idx) => {
             const fallback = DEFAULT_GALLERY[idx % DEFAULT_GALLERY.length];
+            const firstMediaUrl = Array.isArray(g.media) && g.media[0]?.url ? g.media[0].url : '';
+            const rawImg = g.coverImage || g.image || g.url || g.photo || firstMediaUrl;
+            const rawType = String(g.type || fallback.type || 'Foto').toLowerCase();
             return {
                 id: g.id || fallback.id || `gal-${idx}`,
                 title: g.title || g.caption || fallback.title,
-                subtitle: g.subtitle || g.location || fallback.subtitle,
-                category: g.category || fallback.category || 'Kegiatan',
-                type: g.type || fallback.type || 'Foto',
+                subtitle: g.description || g.subtitle || g.location || fallback.subtitle,
+                category: g.category || fallback.category || 'Dokumentasi',
+                type: rawType === 'video' ? 'Video' : 'Foto',
                 date: g.date || fallback.date || '2026',
-                image: resolvePhotoUrl(g.image || g.url || g.photo, fallback.image),
+                image: resolvePhotoUrl(rawImg, fallback.image),
                 featured: idx === 0,
             };
         });
     }, [cms]);
+
+    const filters = useMemo(() => {
+        const knownKeys = new Set(FILTERS.map((f) => f.key.toLowerCase()));
+        const extras = [];
+        items.forEach((item) => {
+            const cat = (item.category || '').trim();
+            if (cat && !knownKeys.has(cat.toLowerCase())) {
+                knownKeys.add(cat.toLowerCase());
+                extras.push({ key: cat, label: cat, icon: FolderOpen });
+            }
+        });
+        return [...FILTERS, ...extras];
+    }, [items]);
+
+    const albums = useMemo(() => {
+        return ALBUMS.map((alb) => {
+            const count = items.filter(
+                (it) => (it.category || '').toLowerCase() === alb.category.toLowerCase()
+            ).length;
+            return {
+                ...alb,
+                count: `${count} dokumentasi`,
+            };
+        });
+    }, [items]);
 
     const filteredItems = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -254,7 +267,7 @@ export default function Gallery() {
                             role="tablist"
                             aria-label="Filter galeri"
                         >
-                            {FILTERS.map((f) => {
+                            {filters.map((f) => {
                                 const IconComp = f.icon;
                                 const active = activeFilter === f.key;
                                 return (
@@ -361,7 +374,7 @@ export default function Gallery() {
                     </div>
 
                     <div className="rk-albums-grid">
-                        {ALBUMS.map((album) => (
+                        {albums.map((album) => (
                             <SoftCard
                                 key={album.title}
                                 className="rk-album-card rk-album-card--v3"

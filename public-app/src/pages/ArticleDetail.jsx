@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -13,7 +13,8 @@ import {
     Send,
     Link2,
 } from 'lucide-react';
-import { fetchCmsData, getDriveImageUrl } from '../services/cmsService';
+import { resolvePhotoUrl } from '../services/cmsService';
+import { useData } from '../context/DataContext';
 import { DEFAULT_ARTICLES } from './Articles';
 import ArticleBlocks from '@shared/components/ArticleBlocks.jsx';
 import { getArticleBlocks } from '@shared/services/articleBlocks.js';
@@ -23,28 +24,13 @@ import {
     FramedPhoto,
     GlassChip,
     SoftCard,
+    formatIndonesianDate,
 } from '../components/ui/SoftUI';
-
-function resolvePhotoUrl(raw, fallback) {
-    if (!raw) return fallback;
-    if (raw.startsWith('http') || raw.startsWith('/')) return raw;
-    return getDriveImageUrl(raw);
-}
 
 export default function ArticleDetail() {
     const { slug } = useParams();
-    const [cms, setCms] = useState(null);
+    const { cms } = useData();
     const [copied, setCopied] = useState(false);
-
-    useEffect(() => {
-        let mounted = true;
-        fetchCmsData().then((data) => {
-            if (mounted && data) setCms(data);
-        });
-        return () => {
-            mounted = false;
-        };
-    }, []);
 
     const articles = useMemo(() => {
         const raw =
@@ -54,6 +40,7 @@ export default function ArticleDetail() {
         return raw.map((item, idx) => {
             const fallback = DEFAULT_ARTICLES[idx % DEFAULT_ARTICLES.length];
             const rawBody = item.content || item.body || fallback.content;
+            const rawDate = item.date || fallback.date;
             const paragraphs = Array.isArray(rawBody)
                 ? rawBody
                 : typeof rawBody === 'string' && rawBody.trim()
@@ -65,9 +52,9 @@ export default function ArticleDetail() {
                 title: item.title || fallback.title,
                 category: item.category || fallback.category || 'Motivasi',
                 readTime: item.readTime || fallback.readTime || '4 menit baca',
-                date: item.date || fallback.date,
+                date: formatIndonesianDate(rawDate) || rawDate,
                 author: item.author || fallback.author || 'Tim Literasi ROKABA',
-                image: resolvePhotoUrl(item.image || item.photo, fallback.image),
+                image: resolvePhotoUrl(item.image || item.coverImage || item.photo, fallback.image),
                 excerpt:
                     item.excerpt ||
                     item.summary ||

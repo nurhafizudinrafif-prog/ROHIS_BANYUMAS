@@ -33,7 +33,7 @@ const schemas = {
     fields: [
       { key: 'title', label: 'Judul', type: 'text', required: true, gridSpan: 1 },
       { key: 'slug', label: 'Slug', type: 'text', required: true, gridSpan: 1 },
-      { key: 'category', label: 'Kategori', type: 'select', options: ['Edukasi', 'Dakwah', 'Ibadah', 'Motivasi', 'Akhlak'], gridSpan: 1 },
+      { key: 'category', label: 'Kategori', type: 'select', options: ['Motivasi', 'Ibadah', 'Kepemimpinan', 'Dakwah', 'Akhlak', 'Edukasi'], gridSpan: 1 },
       { key: 'author', label: 'Penulis', type: 'text', placeholder: 'Tim ROKABA', gridSpan: 1 },
       { key: 'content', label: 'Isi artikel', type: 'textarea', rows: 8, gridSpan: 2 },
       { key: 'image', label: 'Foto artikel', type: 'image', gridSpan: 2 },
@@ -48,14 +48,16 @@ const schemas = {
     searchPlaceholder: 'Cari agenda...',
     fields: [
       { key: 'title', label: 'Kegiatan / Judul', type: 'text', required: true, gridSpan: 2 },
+      { key: 'category', label: 'Kategori', type: 'select', options: ['Kajian', 'Pelatihan', 'Sosial', 'Organisasi'], gridSpan: 1 },
+      { key: 'status', label: 'Status', type: 'select', options: ['upcoming', 'completed'], gridSpan: 1 },
       { key: 'date', label: 'Tanggal', type: 'date', required: true, gridSpan: 1 },
       { key: 'time', label: 'Waktu / Jam', type: 'text', placeholder: '08:00 - 11:30 WIB', gridSpan: 1 },
-      { key: 'location', label: 'Lokasi', type: 'text', placeholder: 'Masjid Agung Baitussalam Purwokerto', gridSpan: 2 },
-      { key: 'status', label: 'Status', type: 'select', options: ['upcoming', 'completed'], gridSpan: 1 },
+      { key: 'location', label: 'Lokasi', type: 'text', placeholder: 'Masjid Agung Baitussalam Purwokerto', gridSpan: 1 },
       { key: 'speaker', label: 'Pemateri / Pembicara', type: 'text', placeholder: 'Ustadz...', gridSpan: 1 },
       { key: 'description', label: 'Deskripsi kegiatan', type: 'textarea', rows: 4, gridSpan: 2 },
+      { key: 'image', label: 'Foto kegiatan', type: 'image', gridSpan: 2 },
     ],
-    defaults: { id: '', title: '', date: new Date().toISOString().split('T')[0], time: '08:00 - 11:30 WIB', location: '', description: '', status: 'upcoming', speaker: '' },
+    defaults: { id: '', title: '', category: 'Kajian', date: new Date().toISOString().split('T')[0], time: '08:00 - 11:30 WIB', location: '', description: '', status: 'upcoming', speaker: '', image: '' },
   },
   schools: {
     label: 'Sekolah anggota',
@@ -273,7 +275,7 @@ export default function ContentManager() {
               style={{ width: 'auto', paddingBlock: '0.5rem', fontSize: '0.86rem' }}
             >
               <option value="Semua">{type === 'schools' ? 'Semua jenjang' : 'Semua kategori'}</option>
-              {type === 'articles' && ['Motivasi', 'Edukasi', 'Dakwah', 'Ibadah', 'Akhlak'].map((c) => (
+              {type === 'articles' && ['Motivasi', 'Ibadah', 'Kepemimpinan', 'Dakwah', 'Akhlak', 'Edukasi'].map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
               {type === 'schools' && ['SMA', 'SMK', 'MA'].map((c) => (

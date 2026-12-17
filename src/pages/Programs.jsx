@@ -294,13 +294,19 @@ export default function Programs({ cms }) {
         const cmsDiv = Array.isArray(cms?.homePrograms)
             ? cms.homePrograms.find(
                   (d) =>
+                      (d.division || '').toLowerCase().includes(def.code.toLowerCase()) ||
                       (d.title || '').toLowerCase().includes(def.code.toLowerCase()) ||
                       (d.name || '').toLowerCase().includes(def.code.toLowerCase())
               ) || cms.homePrograms[idx]
             : null;
         return {
             ...def,
+            name: cmsDiv?.title || cmsDiv?.name || def.name,
             summary: cmsDiv?.description || def.summary,
+            programs:
+                Array.isArray(cmsDiv?.details) && cmsDiv.details.length > 0
+                    ? cmsDiv.details
+                    : def.programs,
         };
     });
 

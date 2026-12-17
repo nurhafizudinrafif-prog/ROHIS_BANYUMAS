@@ -9,9 +9,10 @@ import {
     Award,
     HeartHandshake,
     Users,
+    User,
     ArrowRight,
 } from 'lucide-react';
-import { getDriveImageUrl } from '../services/cmsService';
+import { resolvePhotoUrl } from '../services/cmsService';
 import { useData } from '../context/DataContext';
 import FeatureCarousel from '../components/FeatureCarousel';
 import {
@@ -20,6 +21,8 @@ import {
     GlassChip,
     PrimaryButton,
     SoftCard,
+    formatIndonesianDate,
+    formatShortDayMonth,
 } from '../components/ui/SoftUI';
 
 export const DEFAULT_EVENTS = [
@@ -98,14 +101,20 @@ const EVENT_CATEGORIES = [
     { key: 'Organisasi', label: 'Organisasi', icon: Users },
 ];
 
-function resolvePhotoUrl(raw, fallback) {
-    if (!raw) return fallback;
-    if (raw.startsWith('http') || raw.startsWith('/')) return raw;
-    return getDriveImageUrl(raw);
+function formatEventStatus(status) {
+    const raw = String(status || '').trim().toLowerCase();
+    if (raw === 'upcoming') return 'Mendatang';
+    if (raw === 'completed') return 'Selesai';
+    if (raw === 'cancelled') return 'Dibatalkan';
+    return status || 'Terjadwal';
 }
 
 function getShortDate(dateStr = '', idx = 0) {
     const clean = String(dateStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(clean)) {
+        const { day, month } = formatShortDayMonth(clean);
+        return `${day} ${month.charAt(0) + month.slice(1).toLowerCase()}`;
+    }
     const parts = clean.split(/\s+/);
     if (parts.length >= 2) {
         return `${parts[0].padStart(2, '0')} ${parts[1].slice(0, 3)}`;
@@ -126,16 +135,18 @@ export default function Events() {
                 : DEFAULT_EVENTS;
         return raw.map((evt, idx) => {
             const fallback = DEFAULT_EVENTS[idx % DEFAULT_EVENTS.length];
-            const dateStr = evt.date || fallback.date;
+            const rawDate = evt.date || fallback.date;
             return {
                 id: evt.id || fallback.id || `evt-${idx}`,
                 title: evt.title || evt.name || fallback.title,
                 category: evt.category || fallback.category || 'Kajian',
-                date: dateStr,
-                shortDate: evt.shortDate || getShortDate(dateStr, idx),
+                date: formatIndonesianDate(rawDate) || rawDate,
+                rawDate,
+                shortDate: evt.shortDate || getShortDate(rawDate, idx),
                 time: evt.time || fallback.time || '08.30 WIB – Selesai',
                 location: evt.location || fallback.location || 'Kabupaten Banyumas',
-                status: evt.status || fallback.status || 'Terjadwal',
+                speaker: evt.speaker || '',
+                status: formatEventStatus(evt.status || fallback.status),
                 image: resolvePhotoUrl(evt.image || evt.photo, fallback.image),
                 description:
                     evt.description || evt.summary || fallback.description,
@@ -353,6 +364,12 @@ export default function Events() {
                                                 <MapPin size={15} />
                                                 <span>{activeDetailEvent.location}</span>
                                             </div>
+                                            {activeDetailEvent.speaker && (
+                                                <div>
+                                                    <User size={15} />
+                                                    <span>{activeDetailEvent.speaker}</span>
+                                                </div>
+                                            )}
                                         </div>
 
                                         <p>{activeDetailEvent.description}</p>

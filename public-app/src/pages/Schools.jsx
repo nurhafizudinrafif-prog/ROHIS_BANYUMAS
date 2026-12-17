@@ -63,7 +63,7 @@ export default function SchoolDirectory() {
     const [modalOpen, setModalOpen] = useState(false);
 
     const schools = useMemo(() => {
-        if (Array.isArray(cmsSchools) && cmsSchools.length >= 17) {
+        if (Array.isArray(cmsSchools) && cmsSchools.length > 0) {
             return cmsSchools.map((s, idx) => {
                 const fallback = DEFAULT_SCHOOLS[idx % DEFAULT_SCHOOLS.length];
                 const name = s.name || s.schoolName || fallback.name;
@@ -71,9 +71,12 @@ export default function SchoolDirectory() {
                     id: s.id || `sch-${idx}`,
                     name,
                     level: detectLevel(name, s.level || s.type),
-                    district: s.district || s.location || fallback.district,
-                    rohisName: s.rohisName || fallback.rohisName || `ROHIS ${name}`,
-                    instagram: s.instagram || fallback.instagram,
+                    district: s.address || s.district || s.location || fallback.district,
+                    rohisName: s.rohisName || `ROHIS ${name}`,
+                    pembina: s.pembina || '',
+                    contact: s.contact || '',
+                    memberCount: Number(s.memberCount) || 0,
+                    instagram: s.instagram || s.contact || fallback.instagram,
                     focus: s.focus || s.description || fallback.focus,
                 };
             });
@@ -349,20 +352,25 @@ export default function SchoolDirectory() {
                         <div className="rk-modal-meta-grid">
                             <div>
                                 <MapPin size={16} />
-                                <span>
-                                    Kecamatan {selectedSchool.district}, Kabupaten
-                                    Banyumas
-                                </span>
+                                <span>{selectedSchool.district}</span>
                             </div>
                             <div>
                                 <Users size={16} />
                                 <span>
-                                    Anggota Aktif Forum Komunikasi ROKABA
+                                    {selectedSchool.memberCount > 0
+                                        ? `${selectedSchool.memberCount} anggota aktif • Anggota Forum Komunikasi ROKABA`
+                                        : 'Anggota Aktif Forum Komunikasi ROKABA'}
                                 </span>
                             </div>
+                            {selectedSchool.pembina && (
+                                <div>
+                                    <School size={16} />
+                                    <span>Pembina / Pengelola: {selectedSchool.pembina}</span>
+                                </div>
+                            )}
                             <div>
                                 <AtSign size={16} />
-                                <span>{selectedSchool.instagram}</span>
+                                <span>{selectedSchool.contact || selectedSchool.instagram}</span>
                             </div>
                         </div>
 

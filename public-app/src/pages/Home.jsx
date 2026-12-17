@@ -9,7 +9,8 @@ import {
     Layers,
     CalendarCheck,
 } from 'lucide-react';
-import { fetchCmsData, getDriveImageUrl } from '../services/cmsService';
+import { resolvePhotoUrl } from '../services/cmsService';
+import { useData } from '../context/DataContext';
 import FeatureCarousel from '../components/FeatureCarousel';
 import {
     Eyebrow,
@@ -170,12 +171,6 @@ const DEFAULT_ABOUT_SUMMARY = {
     ],
 };
 
-function resolvePhotoUrl(raw, fallback = '') {
-    if (!raw) return fallback;
-    if (raw.startsWith('http') || raw.startsWith('/')) return raw;
-    return getDriveImageUrl(raw);
-}
-
 function tiltCover(event) {
     if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const frame = event.currentTarget;
@@ -192,22 +187,12 @@ function resetCover(event) {
 }
 
 export default function Home() {
-    const [cms, setCms] = useState(null);
+    const { cms } = useData();
     const [activeLeaderIdx, setActiveLeaderIdx] = useState(0);
     const leaderPortrait = useRef(null);
     const leaderMotion = useRef(null);
 
     useEffect(() => () => leaderMotion.current?.cancel(), []);
-
-    useEffect(() => {
-        let mounted = true;
-        fetchCmsData().then((data) => {
-            if (mounted && data) setCms(data);
-        });
-        return () => {
-            mounted = false;
-        };
-    }, []);
 
     const hero = {
         ...DEFAULT_HERO,
@@ -220,7 +205,7 @@ export default function Home() {
 
     const stats =
         Array.isArray(cms?.homeStats) && cms.homeStats.length > 0
-            ? cms.homeStats.slice(0, 4)
+            ? cms.homeStats
             : DEFAULT_STATS;
 
     // Build the 3 leaders list from CMS + defaults, preserving real names & photos
@@ -237,6 +222,9 @@ export default function Home() {
             name: custom?.name || def.name,
             role: custom?.role || def.role,
             school: custom?.school || def.school,
+            period: cms?.settings?.period ? `Periode ${cms.settings.period}` : def.period,
+            salutationOpen: cms?.homeWelcome?.greeting || def.salutationOpen,
+            salutationClose: cms?.homeWelcome?.closingGreeting || def.salutationClose,
             photo: resolvePhotoUrl(photoRaw, def.photo),
             paragraphs:
                 Array.isArray(custom?.paragraphs) && custom.paragraphs.length > 0
@@ -361,8 +349,10 @@ export default function Home() {
                     <div className="rk-container">
                         <header className="rk-welcome-heading">
                             <div>
-                                <h2 className="rk-section-title" id="sambutan-title">Sambutan pengurus</h2>
-                                <p>ROHIS Kabupaten Banyumas</p>
+                                <h2 className="rk-section-title" id="sambutan-title">
+                                    {cms?.homeWelcome?.title || 'Sambutan pengurus'}
+                                </h2>
+                                <p>{cms?.settings?.orgName || 'ROHIS Kabupaten Banyumas'}</p>
                             </div>
                             <p>{activeLeader.period}</p>
                         </header>

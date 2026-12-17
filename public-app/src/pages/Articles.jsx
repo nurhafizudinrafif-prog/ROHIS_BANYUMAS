@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
     Search,
@@ -12,12 +12,14 @@ import {
     Heart,
     Award,
 } from 'lucide-react';
-import { fetchCmsData, getDriveImageUrl } from '../services/cmsService';
+import { resolvePhotoUrl } from '../services/cmsService';
+import { useData } from '../context/DataContext';
 import {
     Eyebrow,
     GlassChip,
     PrimaryButton,
     SoftCard,
+    formatIndonesianDate,
 } from '../components/ui/SoftUI';
 
 import { DEFAULT_ARTICLES } from '@shared/data/defaultArticles.js';
@@ -30,26 +32,10 @@ const ARTICLE_CATEGORIES = [
     { key: 'Kepemimpinan', label: 'Kepemimpinan', icon: Compass },
 ];
 
-function resolvePhotoUrl(raw, fallback) {
-    if (!raw) return fallback;
-    if (raw.startsWith('http') || raw.startsWith('/')) return raw;
-    return getDriveImageUrl(raw);
-}
-
 export default function Articles() {
-    const [cms, setCms] = useState(null);
+    const { cms } = useData();
     const [category, setCategory] = useState('Semua');
     const [query, setQuery] = useState('');
-
-    useEffect(() => {
-        let mounted = true;
-        fetchCmsData().then((data) => {
-            if (mounted && data) setCms(data);
-        });
-        return () => {
-            mounted = false;
-        };
-    }, []);
 
     const articles = useMemo(() => {
         const raw =
@@ -58,23 +44,38 @@ export default function Articles() {
                 : DEFAULT_ARTICLES;
         return raw.map((item, idx) => {
             const fallback = DEFAULT_ARTICLES[idx % DEFAULT_ARTICLES.length];
+            const rawDate = item.date || fallback.date;
             return {
                 id: item.id || fallback.id || `art-${idx}`,
                 slug: item.slug || fallback.slug || `artikel-${idx + 1}`,
                 title: item.title || fallback.title,
                 category: item.category || fallback.category || 'Motivasi',
                 readTime: item.readTime || fallback.readTime || '4 menit baca',
-                date: item.date || fallback.date,
+                date: formatIndonesianDate(rawDate) || rawDate,
                 author: item.author || fallback.author || 'Tim Literasi ROKABA',
-                image: resolvePhotoUrl(item.image || item.photo, fallback.image),
+                image: resolvePhotoUrl(item.image || item.coverImage || item.photo, fallback.image),
                 excerpt:
                     item.excerpt ||
                     item.summary ||
                     item.description ||
+                    (typeof item.content === 'string' ? item.content.replace(/[#*_>`-]/g, '').slice(0, 150) : '') ||
                     fallback.excerpt,
             };
         });
     }, [cms]);
+
+    const categories = useMemo(() => {
+        const known = new Set(ARTICLE_CATEGORIES.map((c) => c.key.toLowerCase()));
+        const extras = [];
+        articles.forEach((a) => {
+            const cat = (a.category || '').trim();
+            if (cat && !known.has(cat.toLowerCase())) {
+                known.add(cat.toLowerCase());
+                extras.push({ key: cat, label: cat, icon: BookOpen });
+            }
+        });
+        return [...ARTICLE_CATEGORIES, ...extras];
+    }, [articles]);
 
     const filteredArticles = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -116,7 +117,7 @@ export default function Articles() {
                             role="tablist"
                             aria-label="Kategori artikel dakwah"
                         >
-                            {ARTICLE_CATEGORIES.map((cat) => {
+                            {categories.map((cat) => {
                                 const IconComp = cat.icon;
                                 const active = category === cat.key;
                                 return (

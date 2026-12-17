@@ -9,6 +9,7 @@
 export function extractDriveId(input = '') {
   if (!input || typeof input !== 'string') return '';
   const trimmed = input.trim();
+  if (/^data:/i.test(trimmed)) return '';
 
   // Pattern: /file/d/FILE_ID/...
   const fileMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/i);

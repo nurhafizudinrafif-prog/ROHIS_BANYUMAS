@@ -1,13 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
     MapPin,
     Mail,
     AtSign,
+    Phone,
     Send,
     CheckCircle2,
     Clock,
 } from 'lucide-react';
-import { fetchCmsData } from '../services/cmsService';
+import { useData } from '../context/DataContext';
 import {
     Eyebrow,
     SoftCard,
@@ -15,29 +16,32 @@ import {
 
 const STORAGE_KEY = 'rokaba:contact_submissions';
 
+function extractInstagramHandle(urlOrHandle = '') {
+    if (!urlOrHandle) return '@rohis_banyumas';
+    const match = String(urlOrHandle).match(/instagram\.com\/([^/?#]+)/i);
+    if (match && match[1]) return `@${match[1]}`;
+    return urlOrHandle.startsWith('@') ? urlOrHandle : `@${urlOrHandle}`;
+}
+
 export default function Contact() {
-    const [cms, setCms] = useState(null);
+    const { cms } = useData();
     const [name, setName] = useState('');
     const [school, setSchool] = useState('');
     const [email, setEmail] = useState('');
     const [message, setMessage] = useState('');
     const [submitted, setSubmitted] = useState(false);
 
-    useEffect(() => {
-        let mounted = true;
-        fetchCmsData().then((data) => {
-            if (mounted && data) setCms(data);
-        });
-        return () => {
-            mounted = false;
-        };
-    }, []);
-
     const orgEmail = cms?.settings?.email || 'rokaba.banyumas@gmail.com';
-    const orgInstagram = cms?.settings?.instagram || '@rohis_banyumas';
+    const orgPhone = cms?.settings?.whatsapp || cms?.settings?.phone || '';
+    const orgInstagramUrl =
+        cms?.settings?.instagramUrl || 'https://www.instagram.com/rohis_banyumas/';
+    const orgInstagram = extractInstagramHandle(
+        cms?.settings?.instagram || cms?.settings?.instagramUrl
+    );
     const orgAddress =
         cms?.settings?.address ||
         'Seksi Pendidikan Agama Islam (PAI) Kantor Kementerian Agama Kabupaten Banyumas, Purwokerto, Jawa Tengah.';
+    const schoolCount = cms?.schools?.length || 17;
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -106,7 +110,7 @@ export default function Contact() {
                                     <div>
                                         <span>Wilayah Koordinasi</span>
                                         <strong>Kabupaten Banyumas</strong>
-                                        <small>Jawa Tengah (17 Sekolah Anggota)</small>
+                                        <small>Jawa Tengah ({schoolCount} Sekolah Anggota)</small>
                                     </div>
                                 </div>
 
@@ -116,10 +120,27 @@ export default function Contact() {
                                     </span>
                                     <div>
                                         <span>Email Resmi Organisasi</span>
-                                        <strong>{orgEmail}</strong>
+                                        <strong>
+                                            <a href={`mailto:${orgEmail}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                                                {orgEmail}
+                                            </a>
+                                        </strong>
                                         <small>Korespondensi surat & undangan</small>
                                     </div>
                                 </div>
+
+                                {orgPhone && (
+                                    <div className="rk-contact-item">
+                                        <span className="rk-service-icon-badge">
+                                            <Phone size={19} />
+                                        </span>
+                                        <div>
+                                            <span>Telepon / WhatsApp</span>
+                                            <strong>{orgPhone}</strong>
+                                            <small>Koordinasi resmi sekretariat</small>
+                                        </div>
+                                    </div>
+                                )}
 
                                 <div className="rk-contact-item">
                                     <span className="rk-service-icon-badge">
@@ -127,7 +148,11 @@ export default function Contact() {
                                     </span>
                                     <div>
                                         <span>Instagram Resmi</span>
-                                        <strong>{orgInstagram}</strong>
+                                        <strong>
+                                            <a href={orgInstagramUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>
+                                                {orgInstagram}
+                                            </a>
+                                        </strong>
                                         <small>Informasi terkini & dokumentasi</small>
                                     </div>
                                 </div>

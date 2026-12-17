@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
     Target,
@@ -6,7 +6,8 @@ import {
     Users,
     ArrowRight,
 } from 'lucide-react';
-import { fetchCmsData, getDriveImageUrl } from '../services/cmsService';
+import { resolvePhotoUrl } from '../services/cmsService';
+import { useData } from '../context/DataContext';
 import MemberDirectory from '../components/MemberDirectory';
 import Programs from './Programs';
 import {
@@ -16,17 +17,11 @@ import {
     SoftCard,
 } from '../components/ui/SoftUI';
 
-function resolvePhotoUrl(raw, fallback) {
-    if (!raw) return fallback;
-    if (raw.startsWith('http') || raw.startsWith('/')) return raw;
-    return getDriveImageUrl(raw);
-}
-
 export default function About() {
-    const [cms, setCms] = useState(null);
+    const { cms, loading } = useData();
     const { hash, key } = useLocation();
     const navigate = useNavigate();
-    const waitingForSection = Boolean(hash) && cms === null;
+    const waitingForSection = Boolean(hash) && loading;
 
     useEffect(() => {
         if (hash === '#sekolah') {
@@ -45,16 +40,6 @@ export default function About() {
             cancelled = true;
         };
     }, [hash, key, navigate, waitingForSection]);
-
-    useEffect(() => {
-        let mounted = true;
-        fetchCmsData().then((data) => {
-            if (mounted && data) setCms(data);
-        });
-        return () => {
-            mounted = false;
-        };
-    }, []);
 
     const aboutImage = resolvePhotoUrl(
         cms?.homeAbout?.image,
@@ -85,7 +70,7 @@ export default function About() {
                             <div className="rk-hero-actions">
                                 <a href="#pengurus" className="rk-btn-primary">
                                     <Users size={17} />
-                                    <span>Struktur 45 Pengurus</span>
+                                    <span>Struktur {cms?.members?.length || 45} Pengurus</span>
                                 </a>
                                 <SecondaryButton to="#program">
                                     <span>Program Kerja Divisi</span>
