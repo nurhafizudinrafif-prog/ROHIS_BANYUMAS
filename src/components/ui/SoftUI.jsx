@@ -9,6 +9,7 @@ import {
   parseImageUrl,
 } from '@shared/services/mediaHelper.js';
 import { localDocumentationPhoto } from '../../services/documentationPhotos';
+import { lockPageScroll } from '../../hooks/lockPageScroll';
 
 /**
  * Authentic ROKABA Documentation Photo IDs (Google Drive)
@@ -689,21 +690,38 @@ export function AccessibleDialog({
   const closeBtnRef = useRef(null);
   const titleId = useId();
   const eyebrowText = eyebrow || subtitle || '';
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const closeTimer = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  function requestClose() {
+    if (closingRef.current) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onCloseRef.current?.();
+      return;
+    }
+    closingRef.current = true;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => onCloseRef.current?.(), 450);
+  }
 
   useEffect(() => {
     if (!open) return undefined;
     const previousFocus = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    setClosing(false);
+    closingRef.current = false;
+    const unlockScroll = lockPageScroll();
 
     const timer = window.setTimeout(() => {
-      closeBtnRef.current?.focus();
+      closeBtnRef.current?.focus({ preventScroll: true });
     }, 20);
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose?.();
+        requestClose();
       } else if (e.key === 'Tab' && dialogRef.current) {
         const focusables = dialogRef.current.querySelectorAll(
           'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -725,22 +743,30 @@ export function AccessibleDialog({
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       window.clearTimeout(timer);
-      document.body.style.overflow = prevOverflow;
+      window.clearTimeout(closeTimer.current);
+      unlockScroll();
       document.removeEventListener('keydown', handleKeyDown);
       if (previousFocus && typeof previousFocus.focus === 'function') {
-        previousFocus.focus();
+        previousFocus.focus({ preventScroll: true });
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div
       className="rk-dialog-backdrop"
+      data-closing={closing}
       role="presentation"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
+        if (e.target === e.currentTarget) requestClose();
+      }}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget && e.animationName === 'rk-dialog-exit') {
+          window.clearTimeout(closeTimer.current);
+          onCloseRef.current?.();
+        }
       }}
     >
       <div
@@ -767,7 +793,7 @@ export function AccessibleDialog({
             ref={closeBtnRef}
             type="button"
             className="rk-dialog-close"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Tutup dialog"
           >
             <X size={18} />

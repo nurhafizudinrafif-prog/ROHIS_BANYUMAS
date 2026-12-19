@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
     Menu,
@@ -28,6 +28,36 @@ export default function Navbar() {
     const menuId = useId();
     const headerRef = useRef(null);
     const toggleRef = useRef(null);
+    const linksRef = useRef(null);
+    const indicatorRef = useRef(null);
+
+    // Move a single glass selection pill between routes instead of replacing
+    // individual link backgrounds. Measure actual link sizes, including fonts.
+    useLayoutEffect(() => {
+        const links = linksRef.current;
+        const indicator = indicatorRef.current;
+        if (!links || !indicator) return;
+        let cancelled = false;
+        const syncIndicator = () => {
+            if (cancelled) return;
+            const active = links.querySelector('.rk-nav-link.is-active');
+            if (!active?.offsetWidth) {
+                indicator.dataset.visible = 'false';
+                return;
+            }
+            indicator.style.setProperty('--nav-pill-x', `${active.offsetLeft}px`);
+            indicator.style.setProperty('--nav-pill-y', `${active.offsetTop}px`);
+            indicator.style.setProperty('--nav-pill-width', `${active.offsetWidth}px`);
+            indicator.style.setProperty('--nav-pill-height', `${active.offsetHeight}px`);
+            indicator.dataset.visible = 'true';
+        };
+        syncIndicator();
+        const observer = new ResizeObserver(syncIndicator);
+        observer.observe(links);
+        links.querySelectorAll('.rk-nav-link').forEach(link => observer.observe(link));
+        document.fonts?.ready.then(syncIndicator);
+        return () => { cancelled = true; observer.disconnect(); };
+    }, [location.pathname]);
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 14);
@@ -74,7 +104,8 @@ export default function Navbar() {
     };
 
     return (
-        <header ref={headerRef} className={`rk-header-wrap ${scrolled ? 'is-scrolled' : ''}`}>
+        <header ref={headerRef} className={`rk-header-wrap ${scrolled ? 'is-scrolled' : ''}`} data-menu-open={mobileOpen}>
+            <div className="rk-mobile-scrim" aria-hidden="true" onClick={closeMenus} />
             <div className="rk-container">
                 <nav className="rk-navbar" aria-label="Navigasi utama ROKABA">
                     <Link to="/" className="rk-brand" aria-label="Beranda ROKABA">
@@ -87,7 +118,8 @@ export default function Navbar() {
                         </span>
                     </Link>
 
-                    <div className="rk-nav-links">
+                    <div className="rk-nav-links" ref={linksRef}>
+                        <span className="rk-nav-indicator" ref={indicatorRef} aria-hidden="true" data-visible="false" />
                         {PRIMARY_ITEMS.map((item) => {
                             const Icon = item.icon;
                             const active = isPathActive(item.matchPaths);

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
     Image as ImageIcon,
@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { resolvePhotoUrl } from '../services/cmsService';
 import { useData } from '../context/DataContext';
+import { lockPageScroll } from '../hooks/lockPageScroll';
 import {
     Eyebrow,
     SmartImage,
@@ -256,13 +257,12 @@ export default function Gallery() {
     const showPrevious = previousPhoto && currentPhoto && previousPhoto.key !== currentPhoto.key;
     const lightboxOpen = Boolean(currentPhoto);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!lightboxOpen) return;
-        const before = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
+        const unlockScroll = lockPageScroll();
         closeButton.current?.focus({ preventScroll: true });
         return () => {
-            document.body.style.overflow = before;
+            unlockScroll();
             opener.current?.focus({ preventScroll: true });
         };
     }, [lightboxOpen]);
@@ -324,7 +324,7 @@ export default function Gallery() {
             return;
         }
         setClosing(true);
-        closeTimer.current = setTimeout(finishClose, 260);
+        closeTimer.current = setTimeout(finishClose, 480);
     };
 
     const movePhoto = (direction) => {
@@ -507,6 +507,9 @@ export default function Gallery() {
                     aria-label={activeLightboxItem.title}
                     onClick={closePhoto}
                     onKeyDown={handleLightboxKey}
+                    onAnimationEnd={(e) => {
+                        if (e.target === e.currentTarget && e.animationName === 'rk-lightbox-exit') finishClose();
+                    }}
                 >
                     <button
                         type="button"

@@ -34,11 +34,11 @@ function PageContent({ children }) {
     const leavingDetail = from.startsWith(pathname + '/');
     const slide = enteringDetail || leavingDetail;
     const animation = page.current.animate?.([
-      { opacity: .42, translate: slide ? (enteringDetail ? '22px 0' : '-22px 0') : 'none' },
+      { opacity: .68, translate: slide ? (enteringDetail ? '18px 0' : '-18px 0') : '0 9px' },
       { opacity: 1, translate: 'none' },
     ], {
-      duration: slide ? 370 : 300,
-      easing: 'cubic-bezier(.16,1,.3,1)',
+      duration: slide ? 440 : 400,
+      easing: 'cubic-bezier(.22,.8,.25,1)',
     });
     return () => animation?.cancel();
   }, [pathname, hash, navigationType]);

@@ -2,16 +2,62 @@
   --rk-motion-ease: cubic-bezier(.16,1,.3,1);
   --rk-motion-quick: 155ms;
   --rk-motion-menu: 250ms;
+  --rk-nav-enter: cubic-bezier(.2,.82,.2,1);
+  --rk-nav-exit: cubic-bezier(.4,0,.6,1);
 }
 
 .rk-page-content { flex: 1; width: 100%; }
+
+/* Keep sticky header height stable so scrolling never shifts the page. */
+.rk-site .rk-header-wrap,
+.rk-site .rk-header-wrap.is-scrolled { padding-top: 16px; }
+.rk-site .rk-header-wrap > .rk-container { translate: 0 0; }
+.rk-site .rk-header-wrap.is-scrolled > .rk-container { translate: 0 -6px; }
+
+.rk-site .rk-nav-links { position: relative; isolation: isolate; }
+.rk-site .rk-nav-indicator {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--nav-pill-width, 0px);
+  height: var(--nav-pill-height, 0px);
+  transform: translate3d(var(--nav-pill-x, 0px),var(--nav-pill-y, 0px),0);
+  border-radius: 999px;
+  background: linear-gradient(165deg,#397057 0%,#164632 38%,#0a2e20 100%);
+  border: 1px solid #ffffff8c;
+  box-shadow: var(--rk-shadow-button);
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.rk-site .rk-nav-indicator[data-visible="true"] { opacity: 1; }
+.rk-site .rk-nav-links:has(.rk-nav-indicator[data-visible="true"]) .rk-nav-link.is-active {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.rk-site .rk-mobile-scrim {
+  position: fixed;
+  inset: 0;
+  background: #10291f32;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.rk-site .rk-header-wrap[data-menu-open="true"] .rk-mobile-scrim {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (min-width: 1191px) {
+  .rk-site .rk-mobile-scrim { display: none; }
+}
 
 /* Keep the disclosure in place while it closes and remove it from tab order immediately. */
 .rk-site .rk-mobile-drawer[data-open="false"] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translateY(-7px) scale(.985);
+  transform: translate3d(8px,-16px,0) scale(.94);
 }
 .rk-site .rk-mobile-drawer[data-open="true"] {
   opacity: 1;
@@ -19,22 +65,75 @@
   transform: none;
 }
 .rk-mobile-drawer { transform-origin: top right; }
+.rk-site .rk-mobile-links > li,
+.rk-site .rk-mobile-footer { opacity: 0; transform: translateY(-10px); }
+.rk-site .rk-mobile-drawer[data-open="true"] :is(.rk-mobile-links > li,.rk-mobile-footer) {
+  opacity: 1;
+  transform: none;
+}
 .rk-mobile-toggle-icons { display: grid; place-items: center; }
 .rk-mobile-toggle-icons > svg { grid-area: 1 / 1; }
-.rk-toggle-close, .rk-mobile-toggle[aria-expanded="true"] .rk-toggle-open {
+.rk-toggle-close {
   opacity: 0;
-  transform: rotate(-24deg) scale(.78);
+  transform: rotate(-85deg) scale(.65);
 }
+.rk-mobile-toggle[aria-expanded="true"] .rk-toggle-open { opacity: 0; transform: rotate(85deg) scale(.65); }
 .rk-mobile-toggle[aria-expanded="true"] .rk-toggle-close { opacity: 1; transform: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rk-site .rk-mobile-drawer {
-    transition: opacity var(--rk-motion-menu) var(--rk-motion-ease),
-      transform var(--rk-motion-menu) var(--rk-motion-ease), visibility 0s var(--rk-motion-menu);
+  /* Play once on mount; keep the sticky header and drawer outside this animation. */
+  .rk-site .rk-navbar {
+    transform-origin: 50% 0;
+    animation: rk-navbar-arrive 620ms cubic-bezier(.22,.82,.22,1) backwards;
   }
-  .rk-site .rk-mobile-drawer[data-open="true"] { transition-delay: 0s; }
+  @keyframes rk-navbar-arrive {
+    from {
+      opacity: 0;
+      transform: translate3d(0,-24px,0) scale(.97,.93);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .rk-site .rk-navbar { animation-duration: 540ms; }
+    @keyframes rk-navbar-arrive {
+      from { opacity: 0; transform: translate3d(0,-17px,0) scale(.98,.95); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+  .rk-site .rk-header-wrap > .rk-container { transition: translate 420ms var(--rk-nav-enter); }
+  .rk-site .rk-nav-indicator {
+    transition: transform 460ms var(--rk-nav-enter), width 460ms var(--rk-nav-enter),
+      height 460ms var(--rk-nav-enter), opacity 220ms ease;
+  }
+  .rk-site .rk-mobile-scrim {
+    transition: opacity 300ms ease, visibility 0s 300ms;
+  }
+  .rk-site .rk-header-wrap[data-menu-open="true"] .rk-mobile-scrim { transition-delay: 0s; }
+  .rk-site .rk-mobile-drawer {
+    transition: opacity 300ms var(--rk-nav-exit),
+      transform 340ms var(--rk-nav-exit), visibility 0s 340ms;
+  }
+  .rk-site .rk-mobile-drawer[data-open="true"] {
+    transition: opacity 260ms ease-out, transform 480ms var(--rk-nav-enter), visibility 0s;
+  }
+  .rk-site .rk-mobile-links > li,
+  .rk-site .rk-mobile-footer {
+    transition: opacity 180ms ease, transform 260ms var(--rk-nav-exit);
+  }
+  .rk-site .rk-mobile-drawer[data-open="true"] :is(.rk-mobile-links > li,.rk-mobile-footer) {
+    transition: opacity 280ms ease-out, transform 430ms var(--rk-nav-enter);
+    transition-delay: calc(35ms + var(--menu-item-index, 0) * 32ms);
+  }
+  .rk-mobile-links > li:nth-child(2) { --menu-item-index: 1; }
+  .rk-mobile-links > li:nth-child(3) { --menu-item-index: 2; }
+  .rk-mobile-links > li:nth-child(4) { --menu-item-index: 3; }
+  .rk-mobile-links > li:nth-child(5) { --menu-item-index: 4; }
+  .rk-mobile-footer { --menu-item-index: 5; }
   .rk-mobile-toggle-icons > svg {
-    transition: opacity var(--rk-motion-quick) ease, transform var(--rk-motion-menu) var(--rk-motion-ease);
+    transition: opacity 240ms ease, transform 420ms var(--rk-nav-enter);
   }
 
   .rk-site :is(.rk-btn-primary,.rk-btn-secondary,.rk-nav-link,.rk-mobile-toggle,.rk-mobile-link,
@@ -45,6 +144,12 @@
       box-shadow var(--rk-motion-menu) var(--rk-motion-ease),
       border-color var(--rk-motion-quick) ease, background-color var(--rk-motion-quick) ease;
   }
+  .rk-site .rk-nav-link {
+    transition: color 220ms ease, background-color 250ms ease, border-color 250ms ease,
+      box-shadow 300ms var(--rk-nav-enter), scale 180ms var(--rk-nav-enter);
+  }
+  .rk-site .rk-mobile-link-arrow { transition: transform 300ms var(--rk-nav-enter); }
+  .rk-site .rk-mobile-link:active .rk-mobile-link-arrow { transform: translateX(3px); }
   .rk-site :is(.rk-btn-primary,.rk-btn-secondary,.rk-nav-link,.rk-mobile-toggle,.rk-mobile-link,
     .rk-filter-pill,.rk-member-tab,.rk-carousel-arrow,.rk-member-scroll-arrow,.rk-lightbox-nav,
     .rk-dialog-close,.rk-modal-close,.rk-school-card-v3,.rk-welcome-selector button):active:not(:disabled) {
@@ -133,7 +238,10 @@
 
   @keyframes rk-lightbox-enter { from { opacity: 0; } to { opacity: 1; } }
   @keyframes rk-photo-crossfade { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes rk-lightbox-exit { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes rk-lightbox-exit {
+    from { opacity: 1; backdrop-filter: blur(8px); }
+    to { opacity: 0; backdrop-filter: blur(0px); }
+  }
   @keyframes rk-lightbox-card-exit { from { transform: none; } to { transform: translateY(7px) scale(.982); } }
 
   @media (max-width: 640px) {
@@ -153,10 +261,24 @@
   }
   .rk-site .rk-lightbox-backdrop:not([data-closing="true"]):has(.rk-lightbox-card[data-shared-entry="true"]) { animation: none; }
   .rk-site .rk-lightbox-backdrop[data-closing="true"] {
-    animation: rk-lightbox-exit 260ms ease-in-out both;
+    animation: rk-lightbox-exit 420ms ease-in-out both;
   }
   .rk-site .rk-lightbox-backdrop[data-closing="true"] .rk-lightbox-card {
-    animation: rk-lightbox-card-exit 260ms ease-in-out both;
+    animation: rk-lightbox-card-exit 420ms cubic-bezier(.3,.65,.3,1) both;
+  }
+  .rk-site .rk-dialog-backdrop[data-closing="true"] {
+    animation: rk-dialog-exit 400ms ease-in-out both;
+  }
+  .rk-site .rk-dialog-backdrop[data-closing="true"] .rk-dialog-panel {
+    animation: rk-dialog-panel-exit 400ms cubic-bezier(.3,.65,.3,1) both;
+  }
+  @keyframes rk-dialog-exit {
+    from { opacity: 1; backdrop-filter: blur(6px); }
+    to { opacity: 0; backdrop-filter: blur(0px); }
+  }
+  @keyframes rk-dialog-panel-exit {
+    from { transform: none; }
+    to { transform: translateY(18px) scale(.97); }
   }
   html[data-rk-photo-transition]::view-transition { pointer-events: none; }
   html[data-rk-photo-transition]::view-transition-group(root),

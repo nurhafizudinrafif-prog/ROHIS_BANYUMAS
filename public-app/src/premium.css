@@ -1943,14 +1943,32 @@
 .rk-agenda-detail-dialog .rk-modal-meta-grid span { min-width: 0; overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rk-agenda-detail-dialog[open] { animation: rk-agenda-popup-in 360ms cubic-bezier(.19,.8,.24,1) both; }
-  .rk-agenda-detail-dialog[open]::backdrop { animation: rk-agenda-backdrop-in 300ms ease both; }
-  .rk-agenda-detail-dialog[data-closing] { animation: rk-agenda-popup-out 240ms ease-in-out both; }
-  .rk-agenda-detail-dialog[data-closing]::backdrop { animation: rk-agenda-backdrop-out 240ms ease both; }
-  @keyframes rk-agenda-popup-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
-  @keyframes rk-agenda-popup-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(.98); } }
-  @keyframes rk-agenda-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes rk-agenda-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+  .rk-agenda-detail-dialog[open] {
+    transform-origin: center 65%;
+    animation: rk-agenda-popup-in 500ms cubic-bezier(.2,.82,.2,1) both;
+  }
+  .rk-agenda-detail-dialog[open]::backdrop { animation: rk-agenda-backdrop-in 400ms ease-out both; }
+  .rk-agenda-detail-dialog[data-closing] { animation: rk-agenda-popup-out 420ms cubic-bezier(.3,.65,.3,1) both; }
+  .rk-agenda-detail-dialog[data-closing]::backdrop { animation: rk-agenda-backdrop-out 420ms ease-in-out both; }
+  @keyframes rk-agenda-popup-in {
+    from { opacity: 0; transform: translate3d(0,32px,0) scale(.94); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes rk-agenda-popup-out {
+    from { opacity: var(--agenda-from-opacity,1); transform: var(--agenda-from-transform,none); }
+    to { opacity: 0; transform: translate3d(0,24px,0) scale(.96); }
+  }
+  @keyframes rk-agenda-backdrop-in {
+    from { background-color: rgba(7,26,17,0); backdrop-filter: blur(0px); }
+    to { background-color: rgba(7,26,17,.48); backdrop-filter: blur(8px); }
+  }
+  @keyframes rk-agenda-backdrop-out {
+    from {
+      background-color: var(--agenda-from-bg,rgba(7,26,17,.48));
+      backdrop-filter: var(--agenda-from-blur,blur(8px));
+    }
+    to { background-color: rgba(7,26,17,0); backdrop-filter: blur(0px); }
+  }
 }
 
 /* --------------------------------------------------------------------------

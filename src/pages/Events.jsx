@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { resolvePhotoUrl } from '../services/cmsService';
 import { useData } from '../context/DataContext';
+import { lockPageScroll } from '../hooks/lockPageScroll';
 import FeatureCarousel from '../components/FeatureCarousel';
 import {
     Eyebrow,
@@ -167,22 +168,14 @@ function EventDetailDialog({ event, onDismiss, opener }) {
 
     useLayoutEffect(() => {
         const dialog = dialogRef.current;
-        const root = document.documentElement;
         const focusBefore = opener || document.activeElement;
-        const oldRootOverflow = root.style.overflowY;
-        const oldGutter = root.style.scrollbarGutter;
-        const oldBodyOverflow = document.body.style.overflow;
-        root.style.scrollbarGutter = 'stable';
-        root.style.overflowY = 'hidden';
-        document.body.style.overflow = 'hidden';
+        const unlockScroll = lockPageScroll();
         dialog.showModal();
         dialog.querySelector('button')?.focus({ preventScroll: true });
         return () => {
             clearTimeout(closeTimer.current);
             if (dialog.open) dialog.close();
-            root.style.overflowY = oldRootOverflow;
-            root.style.scrollbarGutter = oldGutter;
-            document.body.style.overflow = oldBodyOverflow;
+            unlockScroll();
             if (focusBefore?.isConnected) focusBefore.focus({ preventScroll: true });
         };
     }, [opener]);
@@ -194,12 +187,25 @@ function EventDetailDialog({ event, onDismiss, opener }) {
             onDismiss();
             return;
         }
+        const panelStyle = getComputedStyle(dialog);
+        const backdropStyle = getComputedStyle(dialog, '::backdrop');
+        dialog.style.setProperty('--agenda-from-transform', panelStyle.transform);
+        dialog.style.setProperty('--agenda-from-opacity', panelStyle.opacity);
+        dialog.style.setProperty('--agenda-from-blur', backdropStyle.backdropFilter || 'blur(8px)');
+        dialog.style.setProperty('--agenda-from-bg', backdropStyle.backgroundColor);
         dialog.dataset.closing = 'true';
-        closeTimer.current = setTimeout(onDismiss, 240);
+        // Keep the backdrop and the scroll lock alive through the last frame.
+        closeTimer.current = setTimeout(onDismiss, 500);
     }
 
     return (
         <dialog ref={dialogRef} className="rk-agenda-detail-dialog" aria-labelledby={titleId}
+            onAnimationEnd={(e) => {
+                if (e.target === e.currentTarget && e.animationName === 'rk-agenda-popup-out') {
+                    clearTimeout(closeTimer.current);
+                    onDismiss();
+                }
+            }}
             onCancel={(e) => { e.preventDefault(); dismiss(); }}
             onClick={(e) => {
                 if (e.target !== e.currentTarget) return;

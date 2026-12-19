@@ -1,4 +1,5 @@
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
+import { lockPageScroll } from '../hooks/lockPageScroll';
 import {
     Users,
     Sparkles,
@@ -115,10 +116,7 @@ function DivisionDialog({ division, trigger, onDismiss }) {
 
     useLayoutEffect(() => {
         const dialog = dialogRef.current;
-        const root = document.documentElement;
-        const { overflowY, scrollbarGutter } = root.style;
-        root.style.scrollbarGutter = 'stable';
-        root.style.overflowY = 'hidden';
+        const unlockScroll = lockPageScroll();
         dialog.showModal();
         if (dialog.animate && window.matchMedia(divisionMotion).matches) {
             dialog.animate([
@@ -139,8 +137,7 @@ function DivisionDialog({ division, trigger, onDismiss }) {
         return () => {
             dialog.getAnimations?.({ subtree: true }).forEach((animation) => animation.cancel());
             if (dialog.open) dialog.close();
-            root.style.overflowY = overflowY;
-            root.style.scrollbarGutter = scrollbarGutter;
+            unlockScroll();
             if (trigger.isConnected) trigger.focus({ preventScroll: true });
         };
     }, [trigger]);
