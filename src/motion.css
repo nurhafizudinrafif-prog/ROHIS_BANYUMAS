@@ -104,11 +104,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rk-site .rk-lightbox-card {
-    animation: rk-gallery-zoom 370ms var(--rk-motion-ease) both;
+  .rk-site .rk-lightbox-backdrop {
+    animation: rk-lightbox-enter 330ms cubic-bezier(.22,.75,.25,1) both;
   }
-  .rk-site .rk-lightbox-photo-motion {
-    animation: rk-gallery-zoom 310ms var(--rk-motion-ease) both;
+  .rk-site .rk-lightbox-card {
+    animation: rk-gallery-zoom 430ms cubic-bezier(.22,.75,.25,1) both;
+  }
+  .rk-site .rk-lightbox-layer[data-fading="true"] {
+    animation: rk-photo-crossfade 390ms cubic-bezier(.22,.75,.25,1) both;
+  }
+  .rk-site .rk-lightbox-caption {
+    transition: opacity 200ms ease;
   }
   @media (min-width: 781px) and (pointer: fine) {
     .rk-site .rk-carousel-stage:not([data-dragging]) {
@@ -121,9 +127,14 @@
   }
 
   @keyframes rk-gallery-zoom {
-    from { opacity: .4; scale: .965; }
-    to { opacity: 1; scale: 1; }
+    from { opacity: 0; transform: translateY(10px) scale(.975); }
+    to { opacity: 1; transform: none; }
   }
+
+  @keyframes rk-lightbox-enter { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rk-photo-crossfade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rk-lightbox-exit { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes rk-lightbox-card-exit { from { transform: none; } to { transform: translateY(7px) scale(.982); } }
 
   @media (max-width: 640px) {
     .rk-site :is(.rk-dialog-panel,.rk-modal-backdrop--school .rk-modal-card) {
@@ -136,16 +147,22 @@
     to { opacity: 1; transform: none; }
   }
 
-  html[data-rk-photo-transition] .rk-lightbox-photo-motion { view-transition-name: rk-gallery-photo; }
-  .rk-site :is(.rk-lightbox-card[data-shared-entry="true"],.rk-lightbox-photo-motion[data-shared-photo="true"]) {
+  html[data-rk-photo-transition] .rk-lightbox-layer[data-current="true"] .rk-lightbox-photo-motion { view-transition-name: rk-gallery-photo; }
+  .rk-site .rk-lightbox-card[data-shared-entry="true"] {
     animation: none;
   }
-  .rk-site .rk-modal-backdrop:has(.rk-lightbox-card[data-shared-entry="true"]) { animation: none; }
+  .rk-site .rk-lightbox-backdrop:not([data-closing="true"]):has(.rk-lightbox-card[data-shared-entry="true"]) { animation: none; }
+  .rk-site .rk-lightbox-backdrop[data-closing="true"] {
+    animation: rk-lightbox-exit 260ms ease-in-out both;
+  }
+  .rk-site .rk-lightbox-backdrop[data-closing="true"] .rk-lightbox-card {
+    animation: rk-lightbox-card-exit 260ms ease-in-out both;
+  }
   html[data-rk-photo-transition]::view-transition { pointer-events: none; }
   html[data-rk-photo-transition]::view-transition-group(root),
   html[data-rk-photo-transition]::view-transition-group(rk-gallery-photo) {
-    animation-duration: 390ms;
-    animation-timing-function: cubic-bezier(.2,.8,.2,1);
+    animation-duration: 460ms;
+    animation-timing-function: cubic-bezier(.22,.75,.25,1);
   }
   html[data-rk-photo-transition]::view-transition-image-pair(rk-gallery-photo) {
     border-radius: 16px;

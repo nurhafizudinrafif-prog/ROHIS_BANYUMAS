@@ -2,8 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import {
-    ArrowLeft,
     ArrowRight,
+    ChevronLeft,
+    ChevronRight,
+    CalendarDays,
+    BookOpen,
+    Image as ImageIcon,
+    MessageCircle,
     School,
     Users,
     Layers,
@@ -21,64 +26,120 @@ import {
 } from '../components/ui/SoftUI';
 
 const EXPLORE_LINKS = [
-    { to: '/about', title: 'Tentang ROHIS', description: 'Profil dan program kerja' },
-    { to: '/agenda', title: 'Agenda', description: 'Jadwal kegiatan ROHIS' },
-    { to: '/articles', title: 'Artikel', description: 'Bacaan seputar ROHIS' },
-    { to: '/gallery', title: 'Galeri', description: 'Dokumentasi kegiatan' },
-    { to: '/schools', title: 'ROHIS Anggota', description: 'Daftar sekolah anggota' },
-    { to: '/contact', title: 'Kontak', description: 'Hubungi pengurus' },
+    { to: '/about', title: 'Tentang ROHIS', description: 'Profil dan program kerja', icon: Users },
+    { to: '/agenda', title: 'Agenda', description: 'Jadwal kegiatan ROHIS', icon: CalendarDays },
+    { to: '/articles', title: 'Artikel', description: 'Bacaan seputar ROHIS', icon: BookOpen },
+    { to: '/gallery', title: 'Galeri', description: 'Dokumentasi kegiatan', icon: ImageIcon },
+    { to: '/schools', title: 'ROHIS Anggota', description: 'Daftar sekolah anggota', icon: School },
+    { to: '/contact', title: 'Kontak', description: 'Hubungi pengurus', icon: MessageCircle },
 ];
 
 function ExploreLinks() {
-    const track = useRef(null);
-    const [edge, setEdge] = useState('start');
+    const count = EXPLORE_LINKS.length;
+    const [active, setActive] = useState(1);
+    const gesture = useRef(null);
+    const suppressClickUntil = useRef(0);
+    const wrap = (index) => (index + count) % count;
+    const slide = (direction) => setActive((index) => wrap(index + direction));
+    const positionOf = (index) => {
+        const distance = wrap(index - active);
+        return distance > count / 2 ? distance - count : distance;
+    };
 
-    function updateEdge() {
-        const { scrollLeft, scrollWidth, clientWidth } = track.current;
-        const canGoBack = scrollLeft > 1;
-        const canGoForward = scrollLeft + clientWidth < scrollWidth - 1;
-        setEdge(canGoBack ? (canGoForward ? null : 'end') : 'start');
+    function beginSwipe(event) {
+        if (!event.isPrimary || event.button !== 0) return;
+        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
     }
 
-    useEffect(() => {
-        const observer = new ResizeObserver(updateEdge);
-        observer.observe(track.current);
-        return () => observer.disconnect();
-    }, []);
+    function moveSwipe(event) {
+        const start = gesture.current;
+        if (!start || start.id !== event.pointerId) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        if (!start.horizontal) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+                gesture.current = null;
+                return;
+            }
+            if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy)) return;
+            start.horizontal = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.dataset.dragging = 'true';
+        }
+        const limit = Math.min(event.currentTarget.clientWidth * .26, 140);
+        event.currentTarget.style.setProperty('--explore-drag', `${Math.max(-limit, Math.min(limit, dx * .65))}px`);
+    }
 
-    function slide(direction) {
-        const list = track.current;
-        const [first, second] = list.children;
-        const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
-        list.scrollBy({ left: direction * step });
+    function endSwipe(event, cancelled = false) {
+        const start = gesture.current;
+        if (!start || start.id !== event.pointerId) return;
+        gesture.current = null;
+        if (start.horizontal) {
+            suppressClickUntil.current = performance.now() + 350;
+            const dx = event.clientX - start.x;
+            if (!cancelled && Math.abs(dx) >= 38) slide(dx < 0 ? 1 : -1);
+        }
+        delete event.currentTarget.dataset.dragging;
+        event.currentTarget.style.removeProperty('--explore-drag');
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     }
 
     return (
         <nav className="rk-container rk-home-explore" id="jelajahi-rohis" aria-labelledby="home-explore-title">
             <div className="rk-home-explore-header">
                 <h2 id="home-explore-title">Jelajahi ROHIS Banyumas</h2>
-                <div className="rk-home-explore-controls">
-                    <button type="button" aria-label="Geser ke kiri" aria-controls="home-explore-links" disabled={edge === 'start'} onClick={() => slide(-1)}>
-                        <ArrowLeft size={17} aria-hidden="true" />
-                    </button>
-                    <button type="button" aria-label="Geser ke kanan" aria-controls="home-explore-links" disabled={edge === 'end'} onClick={() => slide(1)}>
-                        <ArrowRight size={17} aria-hidden="true" />
-                    </button>
-                </div>
             </div>
-            <ul className="rk-home-explore-links" id="home-explore-links" ref={track} onScroll={updateEdge}>
-                {EXPLORE_LINKS.map(({ to, title, description }) => (
-                    <li key={to}>
-                        <Link to={to} className="rk-home-explore-link">
-                            <span className="rk-home-explore-label">
-                                <strong>{title}</strong>
-                                <span>{description}</span>
-                            </span>
-                            <ArrowRight size={15} aria-hidden="true" />
-                        </Link>
-                    </li>
-                ))}
-            </ul>
+            <div className="rk-home-explore-carousel" role="region" aria-roledescription="carousel" aria-label="Direktori halaman ROHIS">
+                <button type="button" className="rk-home-explore-arrow rk-home-explore-arrow--prev" aria-label="Geser ke kiri" aria-controls="home-explore-links" onClick={() => slide(-1)}>
+                    <ChevronLeft size={23} aria-hidden="true" />
+                </button>
+                <div className="rk-home-explore-stage" onPointerDown={beginSwipe} onPointerMove={moveSwipe}
+                    onPointerUp={endSwipe} onPointerCancel={(event) => endSwipe(event, true)}
+                    onLostPointerCapture={(event) => endSwipe(event, true)}
+                    onDragStart={(event) => event.preventDefault()}
+                    onClickCapture={(event) => {
+                        if (performance.now() < suppressClickUntil.current) {
+                            event.preventDefault(); event.stopPropagation(); suppressClickUntil.current = 0;
+                        }
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                            event.preventDefault(); slide(event.key === 'ArrowRight' ? 1 : -1);
+                        }
+                    }}>
+                    <ul className="rk-home-explore-links" id="home-explore-links">
+                        {EXPLORE_LINKS.map(({ to, title, description, icon: Icon }, index) => {
+                            const position = positionOf(index);
+                            const visible = Math.abs(position) <= 1;
+                            return (
+                                <li key={to} className="rk-home-explore-card" data-position={position} data-visible={visible}
+                                    style={{ '--explore-position': position }} aria-hidden={!visible}>
+                                    <Link to={to} className="rk-home-explore-link" tabIndex={visible ? 0 : -1}
+                                        aria-label={position === 0 ? `Buka halaman ${title}` : `Pilih ${title}`}
+                                        onClick={(event) => {
+                                            if (position !== 0 && !event.target.closest('.rk-home-explore-cta')) {
+                                                event.preventDefault(); setActive(index);
+                                            }
+                                        }}>
+                                        <span className="rk-home-explore-icon"><Icon size={25} strokeWidth={1.9} aria-hidden="true" /></span>
+                                        <span className="rk-home-explore-label"><strong>{title}</strong><span>{description}</span></span>
+                                        <span className="rk-home-explore-cta">Buka halaman <ArrowRight size={17} aria-hidden="true" /></span>
+                                    </Link>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+                <button type="button" className="rk-home-explore-arrow rk-home-explore-arrow--next" aria-label="Geser ke kanan" aria-controls="home-explore-links" onClick={() => slide(1)}>
+                    <ChevronRight size={23} aria-hidden="true" />
+                </button>
+                <div className="rk-home-explore-dots" aria-label="Pilih halaman">
+                    {EXPLORE_LINKS.map(({ title, to }, index) => (
+                        <button type="button" key={to} aria-label={`Tampilkan ${title}`} aria-current={index === active ? 'true' : undefined} onClick={() => setActive(index)}><span /></button>
+                    ))}
+                </div>
+                <span className="rk-home-explore-status" aria-live="polite">{EXPLORE_LINKS[active].title}, {active + 1} dari {count}</span>
+            </div>
         </nav>
     );
 }

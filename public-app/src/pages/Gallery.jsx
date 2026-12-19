@@ -122,6 +122,26 @@ function getYouTubeThumb(url = '') {
     return match ? `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg` : '';
 }
 
+// Retain the old photo while the new one loads, instead of flashing an empty frame.
+function LightboxPhoto({ photo, current, waiting, fading, onReady }) {
+    const layer = useRef(null);
+    useEffect(() => {
+        if (!current) return;
+        const img = layer.current?.querySelector('img');
+        if (img?.complete && img.naturalWidth) onReady(photo.key);
+        else if (layer.current?.querySelector('[role="img"]')) onReady(photo.key);
+    }, [current, photo.key, onReady]);
+
+    return (
+        <div ref={layer} className="rk-lightbox-layer" data-current={current}
+            data-waiting={waiting} data-fading={fading} aria-hidden={!current}
+            onLoadCapture={current ? () => onReady(photo.key) : undefined}>
+            <SmartImage className="rk-lightbox-photo-motion" src={photo.item.image}
+                alt={current ? photo.item.title : ''} eager />
+        </div>
+    );
+}
+
 export default function Gallery() {
     const { cms } = useData();
     const [activeFilter, setActiveFilter] = useState('Semua');
@@ -129,8 +149,15 @@ export default function Gallery() {
     const [lightboxIdx, setLightboxIdx] = useState(-1);
     const photoTransition = useRef(null);
     const [sharedEntry, setSharedEntry] = useState(null);
+    const [previousPhoto, setPreviousPhoto] = useState(null);
+    const [readyPhoto, setReadyPhoto] = useState(null);
+    const [closing, setClosing] = useState(false);
+    const closeTimer = useRef(null);
+    const opener = useRef(null);
+    const closeButton = useRef(null);
 
     useEffect(() => () => {
+        clearTimeout(closeTimer.current);
         if (!photoTransition.current) return;
         photoTransition.current.skipTransition();
         photoTransition.current = null;
@@ -222,9 +249,31 @@ export default function Gallery() {
             ? filteredItems[lightboxIdx]
             : null;
 
+    const currentPhoto = activeLightboxItem ? {
+        key: `${lightboxIdx}-${activeLightboxItem.id}-${activeLightboxItem.image}`,
+        item: activeLightboxItem,
+    } : null;
+    const showPrevious = previousPhoto && currentPhoto && previousPhoto.key !== currentPhoto.key;
+    const lightboxOpen = Boolean(currentPhoto);
+
+    useEffect(() => {
+        if (!lightboxOpen) return;
+        const before = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        closeButton.current?.focus({ preventScroll: true });
+        return () => {
+            document.body.style.overflow = before;
+            opener.current?.focus({ preventScroll: true });
+        };
+    }, [lightboxOpen]);
+
     function openPhoto(event, index) {
         if (photoTransition.current) return;
 
+        opener.current = event.currentTarget;
+        setClosing(false);
+        setPreviousPhoto(null);
+        setReadyPhoto(null);
         const source = event.currentTarget.querySelector('.rk-gallery-media > img');
         if (!document.startViewTransition || !source?.complete || !source.naturalWidth ||
             window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -258,18 +307,40 @@ export default function Gallery() {
         transition.finished.then(reset, reset);
     }
 
-    const handlePrev = (e) => {
-        e.stopPropagation();
-        setLightboxIdx((prev) =>
-            prev <= 0 ? filteredItems.length - 1 : prev - 1
-        );
+    const finishClose = () => {
+        clearTimeout(closeTimer.current);
+        setLightboxIdx(-1);
+        setClosing(false);
+        setSharedEntry(null);
+        setPreviousPhoto(null);
+        setReadyPhoto(null);
     };
 
-    const handleNext = (e) => {
-        e.stopPropagation();
-        setLightboxIdx((prev) =>
-            prev >= filteredItems.length - 1 ? 0 : prev + 1
-        );
+    const closePhoto = () => {
+        if (closing) return;
+        photoTransition.current?.skipTransition();
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            finishClose();
+            return;
+        }
+        setClosing(true);
+        closeTimer.current = setTimeout(finishClose, 260);
+    };
+
+    const movePhoto = (direction) => {
+        if (closing || !currentPhoto || filteredItems.length < 2) return;
+        photoTransition.current?.skipTransition();
+        if (readyPhoto === currentPhoto.key) setPreviousPhoto(currentPhoto);
+        setLightboxIdx((prev) => (prev + direction + filteredItems.length) % filteredItems.length);
+    };
+
+    const handlePrev = (e) => { e.stopPropagation(); movePhoto(-1); };
+    const handleNext = (e) => { e.stopPropagation(); movePhoto(1); };
+
+    const handleLightboxKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); closePhoto(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); movePhoto(-1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); movePhoto(1); }
     };
 
     return (
@@ -429,11 +500,13 @@ export default function Gallery() {
             {/* LIGHTBOX MODAL DENGAN TOMBOL PREV/NEXT (PAPAN 11-GALERI-PC) */}
             {activeLightboxItem && (
                 <div
-                    className="rk-modal-backdrop"
+                    className="rk-modal-backdrop rk-lightbox-backdrop"
+                    data-closing={closing}
                     role="dialog"
                     aria-modal="true"
                     aria-label={activeLightboxItem.title}
-                    onClick={() => setLightboxIdx(-1)}
+                    onClick={closePhoto}
+                    onKeyDown={handleLightboxKey}
                 >
                     <button
                         type="button"
@@ -466,8 +539,9 @@ export default function Gallery() {
                             </div>
                             <button
                                 type="button"
+                                ref={closeButton}
                                 className="rk-modal-close"
-                                onClick={() => setLightboxIdx(-1)}
+                                onClick={closePhoto}
                                 aria-label="Tutup pratinjau foto"
                             >
                                 <X size={18} />
@@ -475,14 +549,13 @@ export default function Gallery() {
                         </div>
 
                         <div className="rk-lightbox-media">
-                            <SmartImage
-                                key={`${activeLightboxItem.id}-${activeLightboxItem.image}`}
-                                className="rk-lightbox-photo-motion"
-                                style={lightboxIdx === sharedEntry ? { animation: 'none' } : undefined}
-                                src={activeLightboxItem.image}
-                                alt={activeLightboxItem.title}
-                                eager
-                            />
+                            {[...(showPrevious ? [previousPhoto] : []), currentPhoto].map((photo) => {
+                                const current = photo.key === currentPhoto.key;
+                                const waiting = current && Boolean(showPrevious) && readyPhoto !== photo.key;
+                                return <LightboxPhoto key={photo.key} photo={photo} current={current}
+                                    waiting={waiting} fading={current && Boolean(showPrevious) && !waiting}
+                                    onReady={setReadyPhoto} />;
+                            })}
                         </div>
 
                         <div className="rk-lightbox-caption">
