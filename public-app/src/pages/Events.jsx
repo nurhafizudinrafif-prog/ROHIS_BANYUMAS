@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
     Calendar,
     Clock,
@@ -11,6 +11,7 @@ import {
     Users,
     User,
     ArrowRight,
+    X,
 } from 'lucide-react';
 import { resolvePhotoUrl } from '../services/cmsService';
 import { useData } from '../context/DataContext';
@@ -122,11 +123,127 @@ function getShortDate(dateStr = '', idx = 0) {
     return DEFAULT_EVENTS[idx % DEFAULT_EVENTS.length]?.shortDate || 'Agenda';
 }
 
+// The same content is used in the desktop side panel and the phone dialog.
+function EventDetailContent({ event, eager = false }) {
+    return (
+        <>
+            <FramedPhoto
+                src={event.image}
+                alt={event.title}
+                captionTitle={event.category}
+                captionSub={event.location}
+                aspectRatio="16 / 9.5"
+                eager={eager}
+            />
+            <div className="rk-agenda-detail-body">
+                <div className="rk-agenda-row-badges">
+                    <GlassChip>{event.category}</GlassChip>
+                    <span className="rk-agenda-status">{event.status}</span>
+                </div>
+                <h3>{event.title}</h3>
+                <div className="rk-modal-meta-grid">
+                    <div><Calendar size={15} /><span>{event.date}</span></div>
+                    <div><Clock size={15} /><span>{event.time}</span></div>
+                    <div><MapPin size={15} /><span>{event.location}</span></div>
+                    {event.speaker && <div><User size={15} /><span>{event.speaker}</span></div>}
+                </div>
+                <p>{event.description}</p>
+                <div style={{ marginTop: 6 }}>
+                    <PrimaryButton to="/contact">
+                        <span>Koordinasi Kehadiran</span><ArrowRight size={15} />
+                    </PrimaryButton>
+                </div>
+            </div>
+        </>
+    );
+}
+
+const agendaCompactQuery = '(max-width: 1024px)';
+
+function EventDetailDialog({ event, onDismiss, opener }) {
+    const dialogRef = useRef(null);
+    const closeTimer = useRef(null);
+    const titleId = useId();
+
+    useLayoutEffect(() => {
+        const dialog = dialogRef.current;
+        const root = document.documentElement;
+        const focusBefore = opener || document.activeElement;
+        const oldRootOverflow = root.style.overflowY;
+        const oldGutter = root.style.scrollbarGutter;
+        const oldBodyOverflow = document.body.style.overflow;
+        root.style.scrollbarGutter = 'stable';
+        root.style.overflowY = 'hidden';
+        document.body.style.overflow = 'hidden';
+        dialog.showModal();
+        dialog.querySelector('button')?.focus({ preventScroll: true });
+        return () => {
+            clearTimeout(closeTimer.current);
+            if (dialog.open) dialog.close();
+            root.style.overflowY = oldRootOverflow;
+            root.style.scrollbarGutter = oldGutter;
+            document.body.style.overflow = oldBodyOverflow;
+            if (focusBefore?.isConnected) focusBefore.focus({ preventScroll: true });
+        };
+    }, [opener]);
+
+    function dismiss() {
+        const dialog = dialogRef.current;
+        if (dialog.hasAttribute('data-closing')) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            onDismiss();
+            return;
+        }
+        dialog.dataset.closing = 'true';
+        closeTimer.current = setTimeout(onDismiss, 240);
+    }
+
+    return (
+        <dialog ref={dialogRef} className="rk-agenda-detail-dialog" aria-labelledby={titleId}
+            onCancel={(e) => { e.preventDefault(); dismiss(); }}
+            onClick={(e) => {
+                if (e.target !== e.currentTarget) return;
+                const r = e.currentTarget.getBoundingClientRect();
+                if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dismiss();
+            }}>
+            <div className="rk-agenda-dialog-head">
+                <h2 id={titleId}>Detail kegiatan</h2>
+                <button type="button" className="rk-dialog-close" onClick={dismiss} aria-label="Tutup detail kegiatan"><X size={21} aria-hidden="true" /></button>
+            </div>
+            <div className="rk-agenda-dialog-scroll">
+                <EventDetailContent event={event} eager />
+            </div>
+        </dialog>
+    );
+}
+
 export default function Events() {
     const { events: cmsEvents } = useData();
     const [category, setCategory] = useState('Semua');
     const [viewMode, setViewMode] = useState('all'); // 'all' | 'list'
     const [selectedEventId, setSelectedEventId] = useState(null);
+    const [compact, setCompact] = useState(() => window.matchMedia(agendaCompactQuery).matches);
+    const [dialogEvent, setDialogEvent] = useState(null);
+    const dialogOpener = useRef(null);
+
+    useLayoutEffect(() => {
+        const media = window.matchMedia(agendaCompactQuery);
+        const sync = () => {
+            setCompact(media.matches);
+            if (!media.matches) setDialogEvent(null);
+        };
+        sync();
+        media.addEventListener('change', sync);
+        return () => media.removeEventListener('change', sync);
+    }, []);
+
+    function openDetails(event, trigger = document.activeElement) {
+        setSelectedEventId(event.id);
+        if (compact) {
+            dialogOpener.current = trigger;
+            setDialogEvent(event);
+        }
+    }
 
     const events = useMemo(() => {
         const raw =
@@ -264,6 +381,7 @@ export default function Events() {
                     title="Sorotan kegiatan bersama"
                     description="Pilih kartu untuk melihat waktu, lokasi, dan rincian kegiatan."
                     items={filteredEvents.length > 0 ? filteredEvents : events}
+                    onSelect={compact ? openDetails : undefined}
                 />
             )}
 
@@ -319,9 +437,10 @@ export default function Events() {
                                                     className={`rk-btn-secondary ${
                                                         isSelected ? 'is-active-btn' : ''
                                                     }`}
-                                                    onClick={() =>
-                                                        setSelectedEventId(evt.id)
-                                                    }
+                                                    aria-label={`Detail ${evt.title}`}
+                                                    aria-haspopup={compact ? 'dialog' : undefined}
+                                                    aria-controls={compact ? undefined : 'agenda-detail-panel'}
+                                                    onClick={(e) => openDetails(evt, e.currentTarget)}
                                                 >
                                                     <span>Detail</span>
                                                     <ArrowRight size={14} />
@@ -334,8 +453,8 @@ export default function Events() {
                         </div>
 
                         {/* KOLOM KANAN: DETAIL KEGIATAN */}
-                        {activeDetailEvent && (
-                            <aside className="rk-agenda-detail-col-v3">
+                        {!compact && activeDetailEvent && (
+                            <aside className="rk-agenda-detail-col-v3" id="agenda-detail-panel">
                                 <h2
                                     className="rk-section-title"
                                     style={{ fontSize: '1.5rem', marginBottom: 16 }}
@@ -343,63 +462,17 @@ export default function Events() {
                                     Detail kegiatan
                                 </h2>
 
-                                <SoftCard className="rk-agenda-detail-panel-v3">
-                                    <FramedPhoto
-                                        src={activeDetailEvent.image}
-                                        alt={activeDetailEvent.title}
-                                        captionTitle={activeDetailEvent.category}
-                                        captionSub={activeDetailEvent.location}
-                                        aspectRatio="16 / 9.5"
-                                    />
-
-                                    <div className="rk-agenda-detail-body">
-                                        <div className="rk-agenda-row-badges">
-                                            <GlassChip>
-                                                {activeDetailEvent.category}
-                                            </GlassChip>
-                                            <span className="rk-agenda-status">
-                                                {activeDetailEvent.status}
-                                            </span>
-                                        </div>
-
-                                        <h3>{activeDetailEvent.title}</h3>
-
-                                        <div className="rk-modal-meta-grid">
-                                            <div>
-                                                <Calendar size={15} />
-                                                <span>{activeDetailEvent.date}</span>
-                                            </div>
-                                            <div>
-                                                <Clock size={15} />
-                                                <span>{activeDetailEvent.time}</span>
-                                            </div>
-                                            <div>
-                                                <MapPin size={15} />
-                                                <span>{activeDetailEvent.location}</span>
-                                            </div>
-                                            {activeDetailEvent.speaker && (
-                                                <div>
-                                                    <User size={15} />
-                                                    <span>{activeDetailEvent.speaker}</span>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <p>{activeDetailEvent.description}</p>
-
-                                        <div style={{ marginTop: 6 }}>
-                                            <PrimaryButton to="/contact">
-                                                <span>Koordinasi Kehadiran</span>
-                                                <ArrowRight size={15} />
-                                            </PrimaryButton>
-                                        </div>
-                                    </div>
+                                <SoftCard className="rk-agenda-detail-panel-v3" key={activeDetailEvent.id}>
+                                    <EventDetailContent event={activeDetailEvent} />
                                 </SoftCard>
                             </aside>
                         )}
                     </div>
                 </div>
             </section>
+            {compact && dialogEvent && (
+                <EventDetailDialog event={dialogEvent} opener={dialogOpener.current} onDismiss={() => setDialogEvent(null)} />
+            )}
         </section>
     );
 }

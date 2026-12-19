@@ -1873,6 +1873,86 @@
   color: var(--rk-muted);
 }
 
+/* The list uses an actual modal on the one-column (phone/tablet) layout. */
+.rk-agenda-detail-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(560px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: 4px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255,255,255,.97);
+  border-radius: 25px;
+  color: var(--rk-ink);
+  background: linear-gradient(150deg, #fffef6, #edf0e3 70%, #d2dfce);
+  box-shadow: inset 0 2px 3px #fff, inset 0 -3px 4px #a1b69e55,
+    0 6px 10px #0b261a30, 0 24px 68px #10291f55;
+  box-sizing: border-box;
+}
+
+.rk-agenda-detail-dialog[open] { display: flex; flex-direction: column; }
+.rk-agenda-detail-dialog::backdrop {
+  background: rgba(7, 26, 17, .48);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.rk-agenda-dialog-head {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 17px;
+  border: 1px solid #ffffffd9;
+  border-bottom-color: #31533a20;
+  border-radius: 19px 19px 0 0;
+  background: linear-gradient(160deg, #fffdf6eb, #e8eee0d9);
+  box-shadow: inset 0 1px 2px #fff, 0 2px 6px #17322212;
+}
+
+.rk-agenda-dialog-head h2 { margin: 0; color: var(--rk-ink); font-size: 1.12rem; font-weight: 750; }
+.rk-agenda-dialog-head .rk-dialog-close {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  background: linear-gradient(150deg, #fffef7, #dfe8d9);
+  border: 1px solid #fff;
+  box-shadow: inset 0 2px 2px #ffffffd9, 0 3px 6px #163c2821;
+}
+.rk-agenda-dialog-head .rk-dialog-close:focus-visible { outline: 2px solid var(--rk-pine); outline-offset: 2px; }
+
+.rk-agenda-dialog-scroll {
+  display: grid;
+  align-content: start;
+  gap: 15px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px clamp(13px, 3vw, 23px) max(18px, env(safe-area-inset-bottom));
+  border-radius: 0 0 19px 19px;
+  scrollbar-width: thin;
+  scrollbar-color: #a4b6a1 transparent;
+  background: linear-gradient(155deg, #faf9f2, #f1f2e8);
+}
+.rk-agenda-detail-dialog .rk-agenda-detail-body { gap: 11px; }
+.rk-agenda-detail-dialog .rk-agenda-detail-body h3 { line-height: 1.28; overflow-wrap: anywhere; }
+.rk-agenda-detail-dialog .rk-modal-meta-grid { margin-top: 0; }
+.rk-agenda-detail-dialog .rk-modal-meta-grid span { min-width: 0; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rk-agenda-detail-dialog[open] { animation: rk-agenda-popup-in 360ms cubic-bezier(.19,.8,.24,1) both; }
+  .rk-agenda-detail-dialog[open]::backdrop { animation: rk-agenda-backdrop-in 300ms ease both; }
+  .rk-agenda-detail-dialog[data-closing] { animation: rk-agenda-popup-out 240ms ease-in-out both; }
+  .rk-agenda-detail-dialog[data-closing]::backdrop { animation: rk-agenda-backdrop-out 240ms ease both; }
+  @keyframes rk-agenda-popup-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+  @keyframes rk-agenda-popup-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(.98); } }
+  @keyframes rk-agenda-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rk-agenda-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+}
+
 /* --------------------------------------------------------------------------
    10. DIREKTORI 17 SEKOLAH (10-sekolah-pc.png)
    -------------------------------------------------------------------------- */
