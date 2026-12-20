@@ -460,7 +460,7 @@ body::before {
 }
 
 .admin-layout-wrapper .admin-topbar > *,
-.admin-layout-wrapper .admin-bottom-nav > * { position: relative; z-index: 1; }
+.admin-layout-wrapper .admin-bottom-tab { position: relative; z-index: 1; }
 .admin-layout-wrapper .topbar-btn {
   background: rgba(255, 253, 244, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.85);
