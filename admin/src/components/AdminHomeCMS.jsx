@@ -29,8 +29,10 @@ import {
 import ImageUploadField from './ImageUploadField';
 import { parseImageUrl } from '@shared/services/mediaHelper.js';
 import { fallbackData } from '@shared/data/fallback.js';
+import { DEFAULT_WELCOME_LEADERS, getWelcomeParagraphs } from '@shared/data/welcome.js';
 const initialHomeContent = fallbackData['rokaba:home'];
 const defaultPrograms = fallbackData['rokaba:programs'];
+const WELCOME_FIELDS = ['ketuaUmum', 'ketuaAkhwat', 'ketuaIkhwan'];
 
 const getProgramKey = (program, index) => `program-${program.id ?? program.division ?? index}`;
 
@@ -59,6 +61,7 @@ export default function AdminHomeCMS({
   const [isHomeDirty, setIsHomeDirty] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(null);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
+  const [activeWelcomeIndex, setActiveWelcomeIndex] = useState(0);
   const [expandedDivisions, setExpandedDivisions] = useState({ 0: true });
   const [expandedSections, setExpandedSections] = useState({ agenda: true });
 
@@ -68,6 +71,15 @@ export default function AdminHomeCMS({
     return draft ? { ...program, ...draft } : program;
   });
   const isDirty = isHomeDirty || Object.keys(programDrafts).length > 0;
+
+  const welcome = formData.sambutan || formData.welcome || formData.homeWelcome || {};
+  const welcomeLeader = DEFAULT_WELCOME_LEADERS[activeWelcomeIndex];
+  const welcomeField = WELCOME_FIELDS[activeWelcomeIndex];
+  const welcomeDraft = welcome.leaders?.[activeWelcomeIndex];
+  const visibleWelcomeParagraphs = getWelcomeParagraphs(welcome, activeWelcomeIndex);
+  const editableWelcomeParagraphs = Array.isArray(welcomeDraft?.paragraphs) && welcomeDraft.paragraphs.length
+    ? welcomeDraft.paragraphs
+    : visibleWelcomeParagraphs;
 
   useEffect(() => {
     if (homeContent && !isHomeDirty) {
@@ -96,8 +108,30 @@ export default function AdminHomeCMS({
     setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
-      sambutan: { ...(prev.sambutan || {}), [field]: val },
+      sambutan: { ...(prev.sambutan || prev.welcome || prev.homeWelcome), [field]: val },
     }));
+  };
+
+  const updateWelcomeParagraph = (paragraphIndex, value) => {
+    setIsHomeDirty(true);
+    setFormData(previous => {
+      const current = previous.sambutan || previous.welcome || previous.homeWelcome || {};
+      const existing = Array.isArray(current.leaders) ? current.leaders : [];
+      const leaders = Array.from(
+        { length: Math.max(existing.length, DEFAULT_WELCOME_LEADERS.length) },
+        (_, index) => existing[index] ?? null
+      );
+      const leader = leaders[activeWelcomeIndex];
+      const stored = Array.isArray(leader?.paragraphs) && leader.paragraphs.length
+        ? leader.paragraphs
+        : getWelcomeParagraphs(current, activeWelcomeIndex);
+      const paragraphs = Array.from(
+        { length: Math.max(stored.length, paragraphIndex + 1) },
+        (_, index) => index === paragraphIndex ? value : stored[index] ?? ''
+      );
+      leaders[activeWelcomeIndex] = { ...leader, paragraphs };
+      return { ...previous, sambutan: { ...current, leaders } };
+    });
   };
 
   const updateClosing = (field, val) => {
@@ -380,137 +414,69 @@ export default function AdminHomeCMS({
           ═══════════════════════════════════════════════════════════════ */}
       {activeSubTab === 'sambutan' && (
         <div className="admin-soft-card">
+          <div className="form-group-soft">
+            <label className="form-label-soft" htmlFor="admin-welcome-title">Judul bagian sambutan</label>
+            <input
+              id="admin-welcome-title"
+              type="text"
+              className="form-input-soft"
+              value={welcome.titleLine1 ?? welcome.title ?? ''}
+              onChange={event => updateSambutan('titleLine1', event.target.value)}
+              placeholder="Sambutan pimpinan ROHIS Banyumas"
+            />
+          </div>
+
+          <div className="admin-home-actions admin-welcome-select" role="group" aria-label="Pilih sambutan ketua">
+            {DEFAULT_WELCOME_LEADERS.map((leader, index) => (
+              <button
+                key={leader.id}
+                type="button"
+                className={`btn ${activeWelcomeIndex === index ? 'btn-pine' : 'btn-secondary-soft'}`}
+                aria-pressed={activeWelcomeIndex === index}
+                onClick={() => setActiveWelcomeIndex(index)}
+              >
+                {leader.role}
+              </button>
+            ))}
+          </div>
+
+          <h2 className="admin-welcome-role">Sambutan {welcomeLeader.role}</h2>
           <div className="admin-editor-split">
-            {/* Left Column: Teks Sambutan */}
+            <div>
+              {Array.from({ length: Math.max(2, editableWelcomeParagraphs.length) }, (_, index) => (
+                <div className="form-group-soft" key={index}>
+                  <label className="form-label-soft" htmlFor={`admin-welcome-paragraph-${index}`}>
+                    Paragraf {index + 1}
+                  </label>
+                  <textarea
+                    id={`admin-welcome-paragraph-${index}`}
+                    rows={4}
+                    className="form-textarea-soft"
+                    value={editableWelcomeParagraphs[index] ?? ''}
+                    onChange={event => updateWelcomeParagraph(index, event.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
             <div>
               <div className="form-group-soft">
-                <label className="form-label-soft">Judul sambutan</label>
+                <label className="form-label-soft" htmlFor="admin-welcome-name">Nama {welcomeLeader.role}</label>
                 <input
+                  id="admin-welcome-name"
                   type="text"
                   className="form-input-soft"
-                  value={formData.sambutan?.titleLine1 || formData.sambutan?.title || ''}
-                  onChange={(e) => updateSambutan('titleLine1', e.target.value)}
-                  placeholder="Sambutan pimpinan ROHIS Banyumas"
+                  value={welcome[`${welcomeField}Name`] ?? welcomeDraft?.name ?? ''}
+                  onChange={event => updateSambutan(`${welcomeField}Name`, event.target.value)}
+                  placeholder={welcomeLeader.name}
                 />
               </div>
-
-              <div className="form-group-soft">
-                <label className="form-label-soft">Isi sambutan (Paragraf 1)</label>
-                <textarea
-                  rows={4}
-                  className="form-textarea-soft"
-                  value={formData.sambutan?.paragraph1 || ''}
-                  onChange={(e) => updateSambutan('paragraph1', e.target.value)}
-                  placeholder="Alhamdulillah, ROKABA hadir sebagai ruang kolaborasi ROHIS SMA, SMK, dan MA di Kabupaten Banyumas..."
-                />
-              </div>
-
-              <div className="form-group-soft">
-                <label className="form-label-soft">Isi sambutan (Paragraf 2 - Harapan & Ajakan)</label>
-                <textarea
-                  rows={4}
-                  className="form-textarea-soft"
-                  value={formData.sambutan?.paragraph2 || ''}
-                  onChange={(e) => updateSambutan('paragraph2', e.target.value)}
-                  placeholder="Mari bersama memperkuat ukhuwah, menebar manfaat, dan menghadirkan kebaikan di lingkungan sekolah dan masyarakat."
-                />
-              </div>
-            </div>
-
-            {/* Right Column: Foto dan Nama Tiga Ketua */}
-            <div>
-              <label className="form-label-soft" style={{ marginBottom: '0.85rem' }}>
-                Foto dan nama tiga ketua
-              </label>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                {/* 1. Ketua Umum */}
-                <div style={{
-                  background: 'var(--surface-bg)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '1rem',
-                  boxShadow: 'var(--soft-shadow-sm)',
-                }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--pine-dark)', marginBottom: '0.65rem' }}>
-                    Ketua Umum
-                  </div>
-                  <ImageUploadField
-                    label="Foto Ketua Umum" cropRatio="1:1.08"
-                    value={formData.sambutan?.ketuaUmumPhoto || ''}
-                    onChange={(val) => updateSambutan('ketuaUmumPhoto', val)}
-                    placeholder="Link / upload foto Ketua Umum..."
-                  />
-                  <div className="form-group-soft" style={{ marginTop: '0.65rem', marginBottom: 0 }}>
-                    <label className="form-label-soft" style={{ fontSize: '0.78rem' }}>Nama Ketua Umum</label>
-                    <input
-                      type="text"
-                      className="form-input-soft"
-                      value={formData.sambutan?.ketuaUmumName || ''}
-                      onChange={(e) => updateSambutan('ketuaUmumName', e.target.value)}
-                      placeholder="Ketua Umum ROKABA"
-                    />
-                  </div>
-                </div>
-
-                {/* 2. Ketua Akhwat */}
-                <div style={{
-                  background: 'var(--surface-bg)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '1rem',
-                  boxShadow: 'var(--soft-shadow-sm)',
-                }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--pine-dark)', marginBottom: '0.65rem' }}>
-                    Ketua Akhwat
-                  </div>
-                  <ImageUploadField
-                    label="Foto Ketua Akhwat" cropRatio="1:1.08"
-                    value={formData.sambutan?.ketuaAkhwatPhoto || ''}
-                    onChange={(val) => updateSambutan('ketuaAkhwatPhoto', val)}
-                    placeholder="Link / upload foto Ketua Akhwat..."
-                  />
-                  <div className="form-group-soft" style={{ marginTop: '0.65rem', marginBottom: 0 }}>
-                    <label className="form-label-soft" style={{ fontSize: '0.78rem' }}>Nama Ketua Akhwat</label>
-                    <input
-                      type="text"
-                      className="form-input-soft"
-                      value={formData.sambutan?.ketuaAkhwatName || ''}
-                      onChange={(e) => updateSambutan('ketuaAkhwatName', e.target.value)}
-                      placeholder="Ketua Akhwat ROKABA"
-                    />
-                  </div>
-                </div>
-
-                {/* 3. Ketua Ikhwan */}
-                <div style={{
-                  background: 'var(--surface-bg)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '1rem',
-                  boxShadow: 'var(--soft-shadow-sm)',
-                }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--pine-dark)', marginBottom: '0.65rem' }}>
-                    Ketua Ikhwan
-                  </div>
-                  <ImageUploadField
-                    label="Foto Ketua Ikhwan" cropRatio="1:1.08"
-                    value={formData.sambutan?.ketuaIkhwanPhoto || ''}
-                    onChange={(val) => updateSambutan('ketuaIkhwanPhoto', val)}
-                    placeholder="Link / upload foto Ketua Ikhwan..."
-                  />
-                  <div className="form-group-soft" style={{ marginTop: '0.65rem', marginBottom: 0 }}>
-                    <label className="form-label-soft" style={{ fontSize: '0.78rem' }}>Nama Ketua Ikhwan</label>
-                    <input
-                      type="text"
-                      className="form-input-soft"
-                      value={formData.sambutan?.ketuaIkhwanName || ''}
-                      onChange={(e) => updateSambutan('ketuaIkhwanName', e.target.value)}
-                      placeholder="Ketua Ikhwan ROKABA"
-                    />
-                  </div>
-                </div>
-              </div>
+              <ImageUploadField
+                key={welcomeLeader.id}
+                label={`Foto ${welcomeLeader.role}`}
+                cropRatio="1:1.08"
+                value={welcome[`${welcomeField}Photo`] ?? welcomeDraft?.photo ?? ''}
+                onChange={value => updateSambutan(`${welcomeField}Photo`, value)}
+              />
             </div>
           </div>
         </div>
@@ -1048,43 +1014,15 @@ export default function AdminHomeCMS({
           )}
 
           {activeSubTab === 'sambutan' && (
-            <div className="admin-preview-surface">
-              <span className="admin-preview-kicker">Sambutan Pimpinan</span>
-              <h3>{formData.sambutan?.titleLine1 || formData.sambutan?.title || 'Sambutan Pimpinan ROHIS'}</h3>
-              <p style={{ fontWeight: 700, color: 'var(--pine-dark)', marginBottom: '0.35rem' }}>
-                Assalamu’alaikum warahmatullahi wabarakatuh.
-              </p>
-              <p style={{ marginBottom: '0.5rem' }}>
-                {formData.sambutan?.paragraph1 ||
-                  'Selamat datang di portal resmi ROHIS Kabupaten Banyumas (ROKABA).'}
-              </p>
-              <p style={{ marginBottom: '0.65rem' }}>
-                {formData.sambutan?.paragraph2 ||
-                  'Mari merawat ukhuwah dan mengambil bagian dalam setiap langkah kebaikan.'}
-              </p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', marginTop: '0.5rem' }}>
-                {[
-                  { role: 'Ketua Umum', name: formData.sambutan?.ketuaUmumName },
-                  { role: 'Ketua Akhwat', name: formData.sambutan?.ketuaAkhwatName },
-                  { role: 'Ketua Ikhwan', name: formData.sambutan?.ketuaIkhwanName },
-                ].map((ldr, idx) => (
-                  <div
-                    key={ldr.role}
-                    style={{
-                      background: idx === 0 ? 'rgba(20, 64, 43, 0.08)' : '#FFFFFF',
-                      border: idx === 0 ? '1.5px solid var(--pine-dark)' : '1px solid var(--border-subtle)',
-                      borderRadius: '10px',
-                      padding: '0.45rem',
-                      textAlign: 'center',
-                    }}
-                  >
-                    <div style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--pine-dark)' }}>{ldr.role}</div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                      {ldr.name || 'Nama pengurus'}
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="admin-preview-surface admin-welcome-preview">
+              <span className="admin-preview-kicker">{welcome.titleLine1 || welcome.title || 'Sambutan pengurus'}</span>
+              <h3>Sambutan {welcomeLeader.role}</h3>
+              <p>{welcome.greeting || welcomeLeader.salutationOpen}</p>
+              {visibleWelcomeParagraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+              <p>{welcome.closingGreeting || welcomeLeader.salutationClose}</p>
+              <p><strong>{welcome[`${welcomeField}Name`] || welcomeDraft?.name || welcomeLeader.name}</strong></p>
             </div>
           )}
 

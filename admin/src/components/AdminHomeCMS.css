@@ -147,6 +147,23 @@
   gap: 1.25rem;
 }
 
+.admin-welcome-select {
+  margin-block: 16px 20px;
+}
+
+.admin-welcome-select .btn {
+  min-height: 44px;
+}
+
+.admin-welcome-role {
+  margin-bottom: 12px;
+  font-size: 1.12rem;
+}
+
+.admin-welcome-preview p + p {
+  margin-top: 8px;
+}
+
 @media (max-width: 900px) {
   .admin-editor-split {
     grid-template-columns: 1fr;

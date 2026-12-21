@@ -1,5 +1,6 @@
 import { fetchAllData, fetchData, saveData } from '@shared/services/cloudSync.js';
 import { fallbackData } from '@shared/data/fallback.js';
+import { getWelcomeParagraphs } from '@shared/data/welcome.js';
 import {
     extractDriveId,
     getDriveThumbnailUrl,
@@ -78,9 +79,6 @@ function normalizeHero(rawHero = {}) {
 
 function normalizeWelcome(home = {}, allMembers = []) {
     const sambutan = home.sambutan || home.welcome || home.homeWelcome || {};
-    const sharedParagraphs = [sambutan.paragraph1, sambutan.paragraph2].filter(
-        (p) => typeof p === 'string' && p.trim() !== ''
-    );
 
     const findBphMember = (roleKeyword) =>
         allMembers.find((m) =>
@@ -98,30 +96,21 @@ function normalizeWelcome(home = {}, allMembers = []) {
             name: sambutan.ketuaUmumName || baseLeaders[0]?.name || bphKetum?.name || '',
             photo: sambutan.ketuaUmumPhoto || baseLeaders[0]?.photo || bphKetum?.photo || '',
             school: baseLeaders[0]?.school || bphKetum?.school || '',
-            paragraphs:
-                Array.isArray(baseLeaders[0]?.paragraphs) && baseLeaders[0].paragraphs.length > 0
-                    ? baseLeaders[0].paragraphs
-                    : sharedParagraphs,
+            paragraphs: getWelcomeParagraphs(sambutan, 0),
         },
         {
             ...(baseLeaders[1] || {}),
             name: sambutan.ketuaAkhwatName || baseLeaders[1]?.name || bphAkhwat?.name || '',
             photo: sambutan.ketuaAkhwatPhoto || baseLeaders[1]?.photo || bphAkhwat?.photo || '',
             school: baseLeaders[1]?.school || bphAkhwat?.school || '',
-            paragraphs:
-                Array.isArray(baseLeaders[1]?.paragraphs) && baseLeaders[1].paragraphs.length > 0
-                    ? baseLeaders[1].paragraphs
-                    : undefined,
+            paragraphs: getWelcomeParagraphs(sambutan, 1),
         },
         {
             ...(baseLeaders[2] || {}),
             name: sambutan.ketuaIkhwanName || baseLeaders[2]?.name || bphIkhwan?.name || '',
             photo: sambutan.ketuaIkhwanPhoto || baseLeaders[2]?.photo || bphIkhwan?.photo || '',
             school: baseLeaders[2]?.school || bphIkhwan?.school || '',
-            paragraphs:
-                Array.isArray(baseLeaders[2]?.paragraphs) && baseLeaders[2].paragraphs.length > 0
-                    ? baseLeaders[2].paragraphs
-                    : undefined,
+            paragraphs: getWelcomeParagraphs(sambutan, 2),
         },
     ];
 
