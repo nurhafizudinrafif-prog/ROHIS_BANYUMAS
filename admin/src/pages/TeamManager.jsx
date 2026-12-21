@@ -17,7 +17,13 @@ import {
 } from 'lucide-react';
 import ImageUploadField from '../components/ImageUploadField';
 import MemberImportModal from '../components/MemberImportModal';
-import { DEFAULT_PERIOD, getPeriodKeys, getPeriodSnapshot } from '../utils/memberImport';
+import {
+  DEFAULT_PERIOD,
+  MAX_RETENTION_YEARS,
+  getPeriodKeys,
+  getPeriodSnapshot,
+  pruneOldPeriods,
+} from '../utils/memberImport';
 import { getDirectImageUrl } from '../utils/media';
 import './TeamManager.css';
 
@@ -292,7 +298,7 @@ export default function TeamManager() {
       divisions: Array.isArray(team?.divisions) ? team.divisions : [],
     };
     const nextSnapshot = getPeriodSnapshot(team, nextPeriod, currentPeriod);
-    const updatedTeam = {
+    const assembled = {
       ...team,
       activePeriod: nextPeriod,
       bph: nextSnapshot.bph,
@@ -303,10 +309,14 @@ export default function TeamManager() {
         [nextPeriod]: nextSnapshot,
       },
     };
-    await updateData('team', updatedTeam);
+    const { nextTeam, removedPeriods } = pruneOldPeriods(assembled, nextPeriod, MAX_RETENTION_YEARS);
+    await updateData('team', nextTeam);
     await updateData('settings', { ...(settings || {}), period: nextPeriod });
-    setToast(`Periode aktif beralih ke ${nextPeriod}`);
-    setTimeout(() => setToast(null), 3500);
+    const prunedNote = removedPeriods.length
+      ? ` (arsip lama dihapus: ${removedPeriods.join(', ')})`
+      : '';
+    setToast(`Periode aktif beralih ke ${nextPeriod}${prunedNote}`);
+    setTimeout(() => setToast(null), 4500);
   };
 
   const handleConfirmImport = async ({
@@ -316,23 +326,32 @@ export default function TeamManager() {
     mode,
     syncPeriodSetting,
   }) => {
-    await updateData('team', updatedTeam);
+    const { nextTeam, removedPeriods } = pruneOldPeriods(
+      updatedTeam,
+      updatedTeam?.activePeriod || targetPeriod,
+      MAX_RETENTION_YEARS
+    );
+    await updateData('team', nextTeam);
     if (syncPeriodSetting) {
       await updateData('settings', { ...(settings || {}), period: targetPeriod });
     }
     if (addAuditLog && user) {
+      const prunedLog = removedPeriods.length ? ` | auto-pruned: ${removedPeriods.join(', ')}` : '';
       addAuditLog(
         user.id,
         user.username,
         'IMPORT',
         'team',
-        `Imported ${importedCount} members into period ${targetPeriod} (${mode})`
+        `Imported ${importedCount} members into period ${targetPeriod} (${mode})${prunedLog}`
       ).catch(() => {});
     }
+    const prunedNote = removedPeriods.length
+      ? ` • Arsip > ${MAX_RETENTION_YEARS} periode dihapus: ${removedPeriods.join(', ')}`
+      : '';
     setToast(
-      `Berhasil mengimpor ${importedCount} pengurus ke Periode ${targetPeriod}${syncPeriodSetting ? ' (periode aktif diperbarui)' : ''}.`
+      `Berhasil mengimpor ${importedCount} pengurus ke Periode ${targetPeriod}${syncPeriodSetting ? ' (periode aktif diperbarui)' : ''}${prunedNote}.`
     );
-    setTimeout(() => setToast(null), 4000);
+    setTimeout(() => setToast(null), 5000);
   };
 
   return (

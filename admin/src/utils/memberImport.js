@@ -2,10 +2,12 @@ import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { MAX_RETENTION_YEARS, pruneOldPeriods } from './retention';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 export const DEFAULT_PERIOD = '2025/2026';
+export { MAX_RETENTION_YEARS, pruneOldPeriods };
 
 export const DIVISION_OPTIONS = [
   { key: 'bph', label: 'BPH', fullName: 'Badan Pengurus Harian (BPH)' },
@@ -447,11 +449,13 @@ export function buildUpdatedTeamForImport({
   periods[targetPeriod] = updatedSnapshot;
 
   const isTargetActive = activatePeriod || targetPeriod === activeKey;
-  return {
+  const nextActivePeriod = isTargetActive ? targetPeriod : activeKey;
+  const assembled = {
     ...team,
-    activePeriod: isTargetActive ? targetPeriod : activeKey,
+    activePeriod: nextActivePeriod,
     bph: isTargetActive ? updatedSnapshot.bph : team?.bph || [],
     divisions: isTargetActive ? updatedSnapshot.divisions : team?.divisions || [],
     periods,
   };
+  return pruneOldPeriods(assembled, nextActivePeriod, MAX_RETENTION_YEARS).nextTeam;
 }

@@ -18,8 +18,15 @@ import {
   Lock,
   Database,
   UserCheck,
+  Trash2,
 } from 'lucide-react';
 import { InstagramIcon, YoutubeIcon } from '../components/SocialIcons';
+import {
+  MAX_RETENTION_YEARS,
+  getReferenceYear,
+  pruneExpiredContent,
+  pruneOldPeriods,
+} from '../utils/retention';
 
 export default function Settings() {
   const {
@@ -193,6 +200,73 @@ export default function Settings() {
     { id: 'akun', label: 'Akun', icon: ShieldCheck },
     { id: 'backup', label: 'Backup', icon: Database },
   ];
+
+  const refYear = getReferenceYear(form.period || settings?.period || '2025/2026');
+  const activePeriodKey = form.period || settings?.period || team?.activePeriod || '2025/2026';
+  const expiredGallery = pruneExpiredContent(gallery, MAX_RETENTION_YEARS, refYear);
+  const expiredEvents = pruneExpiredContent(events, MAX_RETENTION_YEARS, refYear);
+  const expiredArticles = pruneExpiredContent(articles, MAX_RETENTION_YEARS, refYear);
+  const expiredPeriods = pruneOldPeriods(team, activePeriodKey, MAX_RETENTION_YEARS);
+  const totalExpiredCount =
+    expiredGallery.removedCount +
+    expiredEvents.removedCount +
+    expiredArticles.removedCount +
+    expiredPeriods.removedPeriods.length;
+
+  const handleRunRetentionCleanup = async () => {
+    if (totalExpiredCount === 0) {
+      showToast(`Tidak ada data atau foto yang berusia lebih dari ${MAX_RETENTION_YEARS} tahun.`, 'success');
+      return;
+    }
+    const summary = [
+      expiredPeriods.removedPeriods.length
+        ? `${expiredPeriods.removedPeriods.length} periode pengurus (${expiredPeriods.removedPeriods.join(', ')})`
+        : null,
+      expiredGallery.removedCount ? `${expiredGallery.removedCount} media galeri (foto/video)` : null,
+      expiredEvents.removedCount ? `${expiredEvents.removedCount} agenda` : null,
+      expiredArticles.removedCount ? `${expiredArticles.removedCount} artikel` : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
+
+    if (
+      !window.confirm(
+        `Hapus permanen data berusia lebih dari ${MAX_RETENTION_YEARS} tahun (sebelum ${refYear - MAX_RETENTION_YEARS})?\n\nYang akan dihapus: ${summary}\n\nDisarankan unduh backup JSON terlebih dahulu.`
+      )
+    ) {
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (expiredPeriods.removedPeriods.length > 0) {
+        await updateData('team', expiredPeriods.nextTeam);
+      }
+      if (expiredGallery.removedCount > 0) {
+        await updateData('gallery', expiredGallery.nextItems);
+      }
+      if (expiredEvents.removedCount > 0) {
+        await updateData('events', expiredEvents.nextItems);
+      }
+      if (expiredArticles.removedCount > 0) {
+        await updateData('articles', expiredArticles.nextItems);
+      }
+      if (addAuditLog && user) {
+        await addAuditLog(
+          user.id,
+          user.username,
+          'DELETE',
+          'retention',
+          `Cleaned data > ${MAX_RETENTION_YEARS} years: ${summary}`
+        );
+      }
+      showToast(`Pembersihan selesai: ${summary}`, 'success');
+    } catch (err) {
+      showToast('Gagal membersihkan data lama: ' + err.message, 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div style={{ maxWidth: 1160, margin: '0 auto', paddingBottom: '3.5rem' }}>
@@ -479,51 +553,115 @@ export default function Settings() {
 
           {/* TAB 4: BACKUP */}
           {activeTab === 'backup' && (
-            <div className="admin-soft-card">
-              <div style={{ marginBottom: '1.25rem' }}>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
-                  Cadangan & Pemulihan Data Sistem
-                </h3>
-                <p className="text-secondary" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>
-                  Unduh cadangan data CMS, termasuk arsip dan log, dalam satu berkas JSON.
-                </p>
-              </div>
-
-              <div style={{
-                background: 'rgba(16, 41, 31, 0.04)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                padding: '1.25rem',
-                marginBottom: '1.5rem',
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                  <Database size={18} color="var(--pine-dark)" />
-                  <strong style={{ color: 'var(--pine-dark)', fontSize: '0.92rem' }}>Upstash Redis Cloud Sync</strong>
+            <>
+              <div className="admin-soft-card">
+                <div style={{ marginBottom: '1.25rem' }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
+                    Cadangan & Pemulihan Data Sistem
+                  </h3>
+                  <p className="text-secondary" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>
+                    Unduh cadangan data CMS, termasuk arsip dan log, dalam satu berkas JSON.
+                  </p>
                 </div>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  Data tersinkronisasi otomatis setiap ada perubahan. Membuat salinan cadangan berkala di laptop/perangkat Anda sangat disarankan sebelum perombakan besar.
-                </p>
+
+                <div style={{
+                  background: 'rgba(16, 41, 31, 0.04)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '1.25rem',
+                  marginBottom: '1.5rem',
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                    <Database size={18} color="var(--pine-dark)" />
+                    <strong style={{ color: 'var(--pine-dark)', fontSize: '0.92rem' }}>Upstash Redis Cloud Sync</strong>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                    Data tersinkronisasi otomatis setiap ada perubahan. Membuat salinan cadangan berkala di laptop/perangkat Anda sangat disarankan sebelum perombakan besar.
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={handleExportBackup}
+                    className="btn btn-pine"
+                    style={{ gap: '0.45rem' }}
+                  >
+                    <Download size={15} /> Unduh Full Backup (.json)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="btn btn-secondary-soft"
+                    style={{ gap: '0.45rem' }}
+                  >
+                    <Upload size={15} /> Pulihkan dari Backup (.json)
+                  </button>
+                </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={handleExportBackup}
-                  className="btn btn-pine"
-                  style={{ gap: '0.45rem' }}
+              <div className="admin-soft-card">
+                <div style={{ marginBottom: '1rem' }}>
+                  <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
+                    Retensi Otomatis {MAX_RETENTION_YEARS} Tahun (Data &amp; Foto)
+                  </h3>
+                  <p className="text-secondary" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>
+                    Arsip pengurus otomatis dibatasi maksimal {MAX_RETENTION_YEARS} periode terbaru (beserta foto di dalamnya). Anda juga dapat membersihkan galeri foto/video, agenda, dan artikel yang lebih tua dari tahun {refYear - MAX_RETENTION_YEARS}.
+                  </p>
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                    gap: '0.65rem',
+                    marginBottom: '1.15rem',
+                  }}
                 >
-                  <Download size={15} /> Unduh Full Backup (.json)
-                </button>
+                  {[
+                    { label: 'Periode Pengurus', count: expiredPeriods.removedPeriods.length },
+                    { label: 'Media Galeri', count: expiredGallery.removedCount },
+                    { label: 'Agenda', count: expiredEvents.removedCount },
+                    { label: 'Artikel', count: expiredArticles.removedCount },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      style={{
+                        padding: '0.75rem 0.9rem',
+                        borderRadius: '12px',
+                        background: 'rgba(16, 41, 31, 0.04)',
+                        border: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--pine-dark)' }}>
+                        {item.count}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                        {item.label} &gt; {MAX_RETENTION_YEARS} thn
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                  onClick={handleRunRetentionCleanup}
                   className="btn btn-secondary-soft"
-                  style={{ gap: '0.45rem' }}
+                  disabled={saving || totalExpiredCount === 0}
+                  style={{
+                    gap: '0.45rem',
+                    color: totalExpiredCount > 0 ? '#991B1B' : undefined,
+                  }}
                 >
-                  <Upload size={15} /> Pulihkan dari Backup (.json)
+                  <Trash2 size={15} />
+                  <span>
+                    {totalExpiredCount > 0
+                      ? `Bersihkan ${totalExpiredCount} Data & Foto Lama`
+                      : `Belum Ada Data > ${MAX_RETENTION_YEARS} Tahun`}
+                  </span>
                 </button>
               </div>
-            </div>
+            </>
           )}
         </div>
       </div>
