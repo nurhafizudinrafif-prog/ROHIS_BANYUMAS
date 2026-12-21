@@ -13,8 +13,11 @@ import {
   GraduationCap,
   User,
   CheckCircle2,
+  Upload,
 } from 'lucide-react';
 import ImageUploadField from '../components/ImageUploadField';
+import MemberImportModal from '../components/MemberImportModal';
+import { DEFAULT_PERIOD, getPeriodKeys, getPeriodSnapshot } from '../utils/memberImport';
 import { getDirectImageUrl } from '../utils/media';
 import './TeamManager.css';
 
@@ -43,12 +46,17 @@ function EditMemberButton({ member, onEdit }) {
 }
 
 export default function TeamManager() {
-  const { team, updateData, addAuditLog } = useData();
+  const { team, settings, updateData, addAuditLog } = useData();
   const { user } = useAuth();
+
+  const currentPeriod = settings?.period || team?.activePeriod || DEFAULT_PERIOD;
+  const periodKeys = useMemo(() => getPeriodKeys(team, currentPeriod), [team, currentPeriod]);
 
   const [filterGroup, setFilterGroup] = useState('Semua');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [toast, setToast] = useState(null);
   const [deleteConfirmItem, setDeleteConfirmItem] = useState(null);
   const [editingMember, setEditingMember] = useState(null);
   const [targetGroup, setTargetGroup] = useState('bph'); // 'bph' or division shortName/id
@@ -277,6 +285,56 @@ export default function TeamManager() {
     }
   };
 
+  const handleSwitchPeriod = async (nextPeriod) => {
+    if (!nextPeriod || nextPeriod === currentPeriod) return;
+    const prevSnapshot = {
+      bph: Array.isArray(team?.bph) ? team.bph : [],
+      divisions: Array.isArray(team?.divisions) ? team.divisions : [],
+    };
+    const nextSnapshot = getPeriodSnapshot(team, nextPeriod, currentPeriod);
+    const updatedTeam = {
+      ...team,
+      activePeriod: nextPeriod,
+      bph: nextSnapshot.bph,
+      divisions: nextSnapshot.divisions,
+      periods: {
+        ...(team?.periods || {}),
+        [currentPeriod]: prevSnapshot,
+        [nextPeriod]: nextSnapshot,
+      },
+    };
+    await updateData('team', updatedTeam);
+    await updateData('settings', { ...(settings || {}), period: nextPeriod });
+    setToast(`Periode aktif beralih ke ${nextPeriod}`);
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  const handleConfirmImport = async ({
+    updatedTeam,
+    importedCount,
+    targetPeriod,
+    mode,
+    syncPeriodSetting,
+  }) => {
+    await updateData('team', updatedTeam);
+    if (syncPeriodSetting) {
+      await updateData('settings', { ...(settings || {}), period: targetPeriod });
+    }
+    if (addAuditLog && user) {
+      addAuditLog(
+        user.id,
+        user.username,
+        'IMPORT',
+        'team',
+        `Imported ${importedCount} members into period ${targetPeriod} (${mode})`
+      ).catch(() => {});
+    }
+    setToast(
+      `Berhasil mengimpor ${importedCount} pengurus ke Periode ${targetPeriod}${syncPeriodSetting ? ' (periode aktif diperbarui)' : ''}.`
+    );
+    setTimeout(() => setToast(null), 4000);
+  };
+
   return (
     <div style={{ maxWidth: 1160, margin: '0 auto', paddingBottom: '3.5rem' }}>
       {/* Header Bar matching Image 03 panel 2 */}
@@ -286,14 +344,41 @@ export default function TeamManager() {
             Pengurus
           </h1>
           <p className="text-secondary" style={{ fontSize: '0.88rem', marginTop: '0.2rem' }}>
-            Kelola struktur kepengurusan ROHIS Kabupaten Banyumas (ROKABA).
+            Kelola struktur kepengurusan ROHIS Kabupaten Banyumas (ROKABA) • Periode {currentPeriod}.
           </p>
         </div>
 
-        <button onClick={handleOpenAdd} className="btn btn-pine">
-          <Plus size={16} /> Tambah pengurus
-        </button>
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setImportModalOpen(true)} className="btn btn-secondary-soft">
+            <Upload size={15} /> Impor Excel / PDF
+          </button>
+          <button type="button" onClick={handleOpenAdd} className="btn btn-pine">
+            <Plus size={16} /> Tambah pengurus
+          </button>
+        </div>
       </div>
+
+      {toast && (
+        <div
+          role="status"
+          style={{
+            marginBottom: '1rem',
+            padding: '0.75rem 1rem',
+            borderRadius: '14px',
+            background: 'rgba(16, 185, 129, 0.12)',
+            border: '1px solid rgba(16, 185, 129, 0.35)',
+            color: '#065f46',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+          }}
+        >
+          <CheckCircle2 size={16} />
+          <span>{toast}</span>
+        </div>
+      )}
 
       <section className="admin-team-directory" aria-label="Daftar pengurus">
         <div className="admin-team-toolbar">
@@ -323,6 +408,20 @@ export default function TeamManager() {
                 </option>
               ))}
             </select>
+            {periodKeys.length > 1 && (
+              <select
+                className="form-select-soft"
+                aria-label="Pilih periode aktif"
+                value={currentPeriod}
+                onChange={(e) => handleSwitchPeriod(e.target.value)}
+              >
+                {periodKeys.map((pKey) => (
+                  <option key={pKey} value={pKey}>
+                    Periode {pKey}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           <p className="admin-team-count" role="status">
             <strong>{filteredMembers.length}</strong>{filteredMembers.length !== allMembers.length && ` dari ${allMembers.length}`} pengurus
@@ -601,6 +700,13 @@ export default function TeamManager() {
           </div>
         </div>
       )}
+      <MemberImportModal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        team={team}
+        currentPeriod={currentPeriod}
+        onConfirmImport={handleConfirmImport}
+      />
     </div>
   );
 }
