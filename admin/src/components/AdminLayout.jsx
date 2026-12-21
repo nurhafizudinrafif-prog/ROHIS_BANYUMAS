@@ -24,6 +24,7 @@ import RohisLogo from './RohisLogo';
 import './AdminLayout.css';
 
 const SUMMARY_LINK = { path: '/', label: 'Ringkasan', icon: LayoutDashboard };
+const SCHOOL_LINK = { path: '/content/schools', label: 'Sekolah', icon: School };
 
 const NAV_GROUPS = [
   { label: 'Beranda', icon: Home, links: [
@@ -34,8 +35,7 @@ const NAV_GROUPS = [
     { path: '/content/articles', label: 'Artikel', icon: FileText },
     { path: '/content/gallery', label: 'Galeri Dokumentasi', icon: ImageIcon },
   ] },
-  { label: 'Direktori', icon: Users, links: [
-    { path: '/content/schools', label: 'Sekolah', icon: School, school: true },
+  { label: 'Pengurus', icon: Users, links: [
     { path: '/content/team', label: 'Pengurus', icon: Users },
   ] },
   { label: 'Sistem', icon: SettingsIcon, links: [
@@ -71,15 +71,12 @@ export default function AdminLayout() {
   const groups = isEditorSekolah
     ? [
         { label: SUMMARY_LINK.label, links: [SUMMARY_LINK] },
-        ...NAV_GROUPS.map(group => ({
-          ...group, links: group.links.filter(link => link.school),
-        })).filter(group => group.links.length),
+        { label: SCHOOL_LINK.label, links: [SCHOOL_LINK] },
       ]
     : NAV_GROUPS;
   const currentGroup = groups.find(group => group.links.some(link => link.path === location.pathname));
-  const currentLink = location.pathname === SUMMARY_LINK.path
-    ? SUMMARY_LINK
-    : currentGroup?.links.find(link => link.path === location.pathname);
+  const currentLink = currentGroup?.links.find(link => link.path === location.pathname)
+    || [SUMMARY_LINK, SCHOOL_LINK].find(link => link.path === location.pathname);
 
   const userInitials = useMemo(() => {
     const raw = (user?.username || 'AD').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
