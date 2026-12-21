@@ -23,12 +23,13 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import RohisLogo from './RohisLogo';
 import './AdminLayout.css';
 
+const SUMMARY_LINK = { path: '/', label: 'Ringkasan', icon: LayoutDashboard };
+
 const NAV_GROUPS = [
-  { label: 'Ringkasan', icon: LayoutDashboard, links: [
-    { path: '/', label: 'Ringkasan', icon: LayoutDashboard, school: true },
+  { label: 'Beranda', icon: Home, links: [
+    { path: '/content/home', label: 'Beranda', icon: Home },
   ] },
   { label: 'Konten', icon: FileText, links: [
-    { path: '/content/home', label: 'Beranda', icon: Home },
     { path: '/content/events', label: 'Agenda', icon: Calendar },
     { path: '/content/articles', label: 'Artikel', icon: FileText },
     { path: '/content/gallery', label: 'Galeri Dokumentasi', icon: ImageIcon },
@@ -67,11 +68,18 @@ export default function AdminLayout() {
   const dropdownRef = useRef(null);
 
   const isEditorSekolah = user?.role === 'editor_sekolah';
-  const groups = NAV_GROUPS.map(group => ({
-    ...group, links: group.links.filter(link => !isEditorSekolah || link.school),
-  })).filter(group => group.links.length);
+  const groups = isEditorSekolah
+    ? [
+        { label: SUMMARY_LINK.label, links: [SUMMARY_LINK] },
+        ...NAV_GROUPS.map(group => ({
+          ...group, links: group.links.filter(link => link.school),
+        })).filter(group => group.links.length),
+      ]
+    : NAV_GROUPS;
   const currentGroup = groups.find(group => group.links.some(link => link.path === location.pathname));
-  const currentLink = currentGroup?.links.find(link => link.path === location.pathname);
+  const currentLink = location.pathname === SUMMARY_LINK.path
+    ? SUMMARY_LINK
+    : currentGroup?.links.find(link => link.path === location.pathname);
 
   const userInitials = useMemo(() => {
     const raw = (user?.username || 'AD').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
