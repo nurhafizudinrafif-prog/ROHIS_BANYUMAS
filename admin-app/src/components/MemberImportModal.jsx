@@ -162,17 +162,20 @@ export default function MemberImportModal({
   return (
     <div className="modal-backdrop-responsive" onClick={handleResetAndClose}>
       <div
-        className="modal-card-responsive"
-        style={{ maxWidth: 880 }}
+        className="modal-card-responsive member-import-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="member-import-title"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Header */}
         <div className="modal-header-responsive">
-          <div>
-            <h3>Ekstrak &amp; Impor Anggota (Excel / PDF)</h3>
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
-              Upload daftar pengurus format .xlsx / .xls / .csv / .pdf untuk mengisi data otomatis sekaligus.
-            </p>
+          <div className="admin-modal-heading">
+            <span className="admin-modal-icon" aria-hidden="true"><Upload size={18} /></span>
+            <div>
+              <h3 id="member-import-title">Impor pengurus</h3>
+              <p className="member-import-hint">Unggah daftar pengurus untuk mengisi data sekaligus.</p>
+            </div>
           </div>
           <button
             type="button"
@@ -206,13 +209,13 @@ export default function MemberImportModal({
                   <span className="member-import-icon-badge" aria-hidden="true">
                     {isParsing ? <Loader2 size={21} className="animate-spin" /> : <Upload size={21} />}
                   </span>
-                  <div>
+                  <div className="member-import-dropzone-copy">
                     <strong>
                       {fileInfo
                         ? `${fileInfo.name} (${fileInfo.format})`
-                        : 'Pilih file Excel (.xlsx, .csv) atau PDF (.pdf)'}
+                        : 'Pilih atau seret file ke sini'}
                     </strong>
-                    <span>Nama, jabatan, divisi, asal sekolah &amp; Instagram diekstrak otomatis.</span>
+                    <p className="member-import-hint">Excel (.xlsx, .xls), CSV, atau PDF teks</p>
                   </div>
                 </div>
                 <button
@@ -221,8 +224,8 @@ export default function MemberImportModal({
                   disabled={isParsing}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <Upload size={15} />
-                  <span>{isParsing ? 'Membaca...' : 'Pilih File'}</span>
+                  <Upload size={15} aria-hidden="true" />
+                  <span>{isParsing ? 'Membaca…' : 'Pilih file'}</span>
                 </button>
               </div>
               <input
@@ -237,8 +240,8 @@ export default function MemberImportModal({
             {/* Template Box */}
             <div className="member-import-template-box">
               <div>
-                <strong>Butuh format patokan?</strong>
-                <p>Unduh template Excel atau contoh PDF agar terbaca 100% akurat.</p>
+                <strong>Template dan contoh</strong>
+                <p>Gunakan format ini agar kolom lebih mudah dikenali.</p>
               </div>
               <div className="member-import-template-actions">
                 <button
@@ -246,16 +249,16 @@ export default function MemberImportModal({
                   className="btn-secondary-soft"
                   onClick={() => downloadExcelTemplate(targetPeriod)}
                 >
-                  <FileSpreadsheet size={15} />
-                  <span>Unduh Template Excel</span>
+                  <FileSpreadsheet size={15} aria-hidden="true" />
+                  <span>Unduh template Excel</span>
                 </button>
                 <button
                   type="button"
                   className="btn-secondary-soft"
                   onClick={() => downloadPdfTemplate(targetPeriod)}
                 >
-                  <FileText size={15} />
-                  <span>Unduh Contoh PDF</span>
+                  <FileText size={15} aria-hidden="true" />
+                  <span>Unduh contoh PDF</span>
                 </button>
               </div>
             </div>
@@ -264,12 +267,13 @@ export default function MemberImportModal({
           {/* Period & Import Mode Controls */}
           <div className="member-import-controls">
             <div>
-              <label className="form-label-soft" htmlFor="import-period-select">
-                Masukkan ke Periode
+              <label className="form-label-soft" htmlFor={showAddPeriod ? 'import-period-input' : 'import-period-select'}>
+                {showAddPeriod ? 'Periode baru' : 'Periode tujuan'}
               </label>
               {showAddPeriod ? (
-                <div className="member-import-period-row">
+                <div className="member-import-period-editor">
                   <input
+                    id="import-period-input"
                     type="text"
                     className="form-input-soft"
                     placeholder="Contoh: 2026/2027"
@@ -282,16 +286,14 @@ export default function MemberImportModal({
                       }
                     }}
                   />
-                  <button type="button" className="btn-pine" onClick={handleAddPeriod}>
-                    OK
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary-soft"
-                    onClick={() => setShowAddPeriod(false)}
-                  >
-                    Batal
-                  </button>
+                  <div className="member-import-period-actions">
+                    <button type="button" className="btn-secondary-soft" onClick={() => setShowAddPeriod(false)}>
+                      Kembali
+                    </button>
+                    <button type="button" className="btn-pine" onClick={handleAddPeriod}>
+                      Gunakan periode
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="member-import-period-row">
@@ -305,7 +307,7 @@ export default function MemberImportModal({
                       const count = countTeamMembers(getPeriodSnapshot(team, pKey, activePeriod));
                       return (
                         <option key={pKey} value={pKey}>
-                          Periode {pKey} ({count} anggota)
+                          {pKey} ({count} anggota)
                         </option>
                       );
                     })}
@@ -315,16 +317,15 @@ export default function MemberImportModal({
                     className="btn-secondary-soft"
                     onClick={() => setShowAddPeriod(true)}
                     title="Tambah tahun periode baru"
-                    style={{ whiteSpace: 'nowrap' }}
                   >
-                    <Plus size={14} /> Periode
+                    <Plus size={14} aria-hidden="true" /> Periode baru
                   </button>
                 </div>
               )}
             </div>
 
             <div>
-              <span className="form-label-soft">Mode Pengisian Data</span>
+              <span className="form-label-soft">Cara mengisi daftar</span>
               <div className="member-import-mode-group" role="group" aria-label="Mode pengisian data">
                 <button
                   type="button"
@@ -332,7 +333,7 @@ export default function MemberImportModal({
                   aria-pressed={mode === 'append'}
                   onClick={() => setMode('append')}
                 >
-                  Tambahkan ke Periode
+                  Tambah anggota
                 </button>
                 <button
                   type="button"
@@ -340,7 +341,7 @@ export default function MemberImportModal({
                   aria-pressed={mode === 'replace'}
                   onClick={() => setMode('replace')}
                 >
-                  Ganti Semua di Periode
+                  Ganti seluruh daftar
                 </button>
               </div>
             </div>
@@ -353,9 +354,8 @@ export default function MemberImportModal({
                   onChange={(e) => setActivateOnImport(e.target.checked)}
                 />
                 <span>
-                  Otomatis ganti periode aktif di Web Publik (Sambutan &amp; Footer) dari{' '}
-                  <strong>{activePeriod}</strong> ke <strong>{targetPeriod}</strong>. Periode lama
-                  tetap tersimpan sebagai arsip.
+                  Jadikan <strong>{targetPeriod}</strong> periode aktif di web publik.
+                  Periode <strong>{activePeriod}</strong> akan diarsipkan.
                 </span>
               </label>
             )}
@@ -382,13 +382,13 @@ export default function MemberImportModal({
           {rows.length > 0 && (
             <>
               <div className="member-import-preview-head">
-                <h4>Pratinjau Data Hasil Ekstrak ({validRows.length} siap impor)</h4>
+                <h4 id="member-import-preview-title">Pratinjau hasil impor</h4>
                 <button type="button" className="btn-secondary-soft" onClick={handleAddEmptyRow}>
                   <Plus size={14} /> Tambah baris
                 </button>
               </div>
 
-              <div className="member-import-preview-wrap">
+              <div className="member-import-preview-wrap" role="region" aria-labelledby="member-import-preview-title" tabIndex={0}>
                 <table className="member-import-preview-table">
                   <thead>
                     <tr>
@@ -472,8 +472,8 @@ export default function MemberImportModal({
 
         {/* Sticky Footer */}
         <div className="modal-footer-responsive">
-          <div className="modal-footer-secondary" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            Data bisa diedit dulu di tabel sebelum disimpan ke Cloud &amp; Web Publik.
+          <div className="member-import-hint modal-footer-secondary">
+            {rows.length ? 'Periksa dan edit daftar sebelum mengimpor.' : 'Pilih file untuk memulai.'}
           </div>
           <div className="modal-footer-actions">
             <button type="button" className="btn-secondary-soft" onClick={handleResetAndClose} disabled={isSaving}>
@@ -485,8 +485,8 @@ export default function MemberImportModal({
               disabled={validRows.length === 0 || isSaving}
               onClick={handleSubmit}
             >
-              <Download size={15} />
-              <span>{isSaving ? 'Menyimpan...' : `Impor ${validRows.length} Anggota`}</span>
+              <Download size={15} aria-hidden="true" />
+              <span>{isSaving ? 'Menyimpan…' : validRows.length > 0 ? `Impor ${validRows.length} anggota` : 'Impor anggota'}</span>
             </button>
           </div>
         </div>
