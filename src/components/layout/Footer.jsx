@@ -58,22 +58,6 @@ export default function Footer() {
               YouTube ↗
             </a>
           </nav>
-
-          <span className="rk-footer-divider" aria-hidden="true" />
-
-          <Link
-            to="/contact"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              color: '#F7F5F0',
-              fontWeight: 700,
-            }}
-          >
-            <span>Hubungi kami</span>
-            <span aria-hidden="true">→</span>
-          </Link>
         </div>
       </div>
     </footer>

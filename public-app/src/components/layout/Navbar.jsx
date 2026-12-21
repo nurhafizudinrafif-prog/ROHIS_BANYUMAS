@@ -3,14 +3,12 @@ import { Link, useLocation } from 'react-router-dom';
 import {
     Menu,
     ChevronRight,
-    ArrowRight,
     X,
     BookOpen,
     Image,
     House,
     Users,
     CalendarDays,
-    Mail,
 } from 'lucide-react';
 
 const PRIMARY_ITEMS = [
@@ -139,10 +137,6 @@ export default function Navbar() {
                     </div>
 
                     <div className="rk-nav-actions">
-                        <Link to="/contact" className="rk-btn-primary rk-nav-cta">
-                            <Mail size={15} />
-                            <span>Hubungi kami</span>
-                        </Link>
                         <button
                             type="button"
                             ref={toggleRef}
@@ -180,16 +174,6 @@ export default function Navbar() {
                             );
                         })}
                     </ul>
-
-                    <div className="rk-mobile-footer">
-                        <Link to="/contact" className="rk-btn-primary rk-mobile-contact"
-                            aria-current={isPathActive(['/contact', '/kontak']) ? 'page' : undefined}
-                            onClick={closeMenus}>
-                            <Mail size={17} aria-hidden="true" />
-                            <span>Hubungi kami</span>
-                            <ArrowRight size={16} aria-hidden="true" />
-                        </Link>
-                    </div>
                 </nav>
             </div>
         </header>
