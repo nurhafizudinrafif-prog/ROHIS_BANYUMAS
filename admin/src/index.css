@@ -484,5 +484,5 @@ html:has(.modal-backdrop-responsive) { overflow: hidden; }
 .admin-settings-grid>*,.admin-qa-grid>*,.admin-dashboard-split>*{min-width:0}
 .data-table-container-soft{max-width:100%;overflow-x:auto}
 @media(max-width:1050px){.admin-settings-grid,.admin-qa-grid{grid-template-columns:minmax(0,1fr)!important}}
-@media(max-width:640px){.admin-dashboard-split{grid-template-columns:minmax(0,1fr)!important}.admin-dashboard-split table{display:block;max-width:100%;overflow-x:auto}.form-grid-2-soft{grid-template-columns:minmax(0,1fr)}.admin-soft-card{overflow-wrap:anywhere}.admin-home-workspace .admin-save-dock{font-size:.78rem}.admin-save-dock button{padding:10px;font-size:.8rem}}
+@media(max-width:640px){.admin-dashboard-split{grid-template-columns:minmax(0,1fr)!important}.admin-dashboard-split table{display:block;max-width:100%;overflow-x:auto}.form-grid-2-soft{grid-template-columns:minmax(0,1fr)}.admin-soft-card{overflow-wrap:anywhere}}
 .admin-media-preview>div:nth-child(2){flex:1 1 160px!important}.admin-media-preview>div:nth-child(2)>div{flex-wrap:wrap}.admin-media-preview button{white-space:nowrap}

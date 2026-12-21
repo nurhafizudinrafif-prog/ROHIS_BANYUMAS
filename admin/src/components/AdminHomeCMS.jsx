@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Save,
-  RotateCcw,
   Sparkles,
   Layout,
   Info,
@@ -249,26 +248,6 @@ export default function AdminHomeCMS({
           >
             <ExternalLink size={14} /> Lihat web
           </a>
-          {isDirty && (
-            <button
-              type="button"
-              className="btn btn-secondary-soft"
-              onClick={handleReset}
-              disabled={isSaving}
-              style={{ color: '#EF4444' }}
-            >
-              <RotateCcw size={14} /> Batal
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-pine"
-            onClick={handleSaveAll}
-            disabled={isSaving}
-          >
-            <Save size={15} />
-            <span>{isSaving ? 'Menyimpan...' : 'Simpan perubahan'}</span>
-          </button>
         </div>
       </div>
 
@@ -936,6 +915,32 @@ export default function AdminHomeCMS({
             </div>
           )}
 
+          <footer className="admin-section-save">
+            <div className="admin-section-save-status" role="status">
+              <span className={`admin-section-save-dot${isDirty ? ' unsaved' : ''}`} aria-hidden="true" />
+              <span>{isDirty ? 'Ada perubahan Beranda yang belum disimpan' : 'Semua perubahan tersimpan'}</span>
+            </div>
+            <div className="admin-section-save-actions">
+              <button
+                type="button"
+                className="btn btn-secondary-soft"
+                onClick={handleReset}
+                disabled={isSaving || !isDirty}
+              >
+                Batalkan
+              </button>
+              <button
+                type="button"
+                className="btn btn-pine"
+                onClick={handleSaveAll}
+                disabled={isSaving}
+              >
+                <Save size={15} aria-hidden="true" />
+                <span>{isSaving ? 'Menyimpan...' : 'Simpan perubahan'}</span>
+              </button>
+            </div>
+          </footer>
+
           {/* Mobile Collapsible Preview Toggle (Image 14-hp-admin) */}
           <button
             type="button"
@@ -1119,32 +1124,6 @@ export default function AdminHomeCMS({
         </aside>
       </div>
 
-      {/* Bottom Sticky Liquid Glass Save Bar (Image 01-acuan-admin) */}
-      <div className="admin-save-dock">
-        <div className="admin-save-dock-status" role="status">
-          <span className={`admin-save-dock-dot ${isDirty ? '' : 'saved'}`} />
-          <span>{isDirty ? 'Perubahan belum disimpan' : 'Semua perubahan tersimpan'}</span>
-        </div>
-        <div className="admin-save-dock-actions">
-          <button
-            type="button"
-            className="btn btn-secondary-soft"
-            onClick={handleReset}
-            disabled={isSaving || !isDirty}
-          >
-            Batalkan
-          </button>
-          <button
-            type="button"
-            className="btn btn-pine"
-            onClick={handleSaveAll}
-            disabled={isSaving}
-          >
-            <Save size={15} />
-            <span>{isSaving ? 'Menyimpan...' : 'Simpan perubahan'}</span>
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

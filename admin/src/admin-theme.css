@@ -37,7 +37,7 @@ body::before {
 }
 
 .admin-layout-wrapper { background: none; }
-.admin-glass, .admin-save-dock {
+.admin-glass {
   isolation: isolate;
   background: var(--admin-glass-background);
   border: 1px solid #fffffff7;
@@ -249,8 +249,7 @@ body::before {
 .admin-mobile-card, .data-table-container-soft { border-radius: 16px; }
 .admin-mobile-card { padding: 14px; }
 .admin-preview-photo { border-radius: 14px; }
-.admin-save-dock { bottom: var(--dock-space, 16px); }
-.admin-section-nav-wrap.admin-glass, .admin-save-dock { box-shadow: var(--admin-panel-relief); }
+.admin-section-nav-wrap.admin-glass { box-shadow: var(--admin-panel-relief); }
 .modal-card-responsive > form {
   display: flex;
   flex-direction: column;
