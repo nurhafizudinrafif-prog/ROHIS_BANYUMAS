@@ -248,6 +248,39 @@ body::before {
 .admin-mobile-cards { display: none; }
 .admin-mobile-card, .data-table-container-soft { border-radius: 16px; }
 .admin-mobile-card { padding: 14px; }
+.admin-agenda-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: min(100%, 280px);
+  padding: 4px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--surface-inset);
+}
+.admin-agenda-tab {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.admin-agenda-tab:hover:not(.active) { background: #ffffff9c; color: var(--pine-dark); }
+.admin-agenda-tab.active {
+  border-color: #ffffff9c;
+  background: linear-gradient(165deg, #397057, #164632 42%, #0a2e20);
+  color: #fffef9;
+  box-shadow: 0 2px 5px #163d2c3d, inset 0 1px 1px #ffffff52;
+}
+.admin-agenda-tab:focus-visible { outline: 2px solid #A99157; outline-offset: 2px; }
 .admin-preview-photo { border-radius: 14px; }
 .admin-section-nav-wrap.admin-glass { box-shadow: var(--admin-panel-relief); }
 .modal-card-responsive > form {

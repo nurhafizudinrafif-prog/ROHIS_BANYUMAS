@@ -298,38 +298,20 @@ export default function ContentManager() {
 
           {/* Agenda Status Tabs (Image 02 panel 3) */}
           {type === 'events' && (
-            <div style={{ display: 'flex', gap: '4px', background: 'var(--surface-inset)', padding: '3px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-default)' }}>
+            <div className="admin-agenda-tabs" role="group" aria-label="Filter status agenda">
               <button
                 type="button"
+                className={`admin-agenda-tab${eventTab === 'upcoming' ? ' active' : ''}`}
+                aria-pressed={eventTab === 'upcoming'}
                 onClick={() => setEventTab('upcoming')}
-                style={{
-                  padding: '0.35rem 0.85rem',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  borderRadius: '6px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  backgroundColor: eventTab === 'upcoming' ? 'var(--pine-dark)' : 'transparent',
-                  color: eventTab === 'upcoming' ? '#FFFFFF' : 'var(--text-secondary)',
-                  transition: 'all 0.15s ease',
-                }}
               >
                 Mendatang
               </button>
               <button
                 type="button"
+                className={`admin-agenda-tab${eventTab === 'completed' ? ' active' : ''}`}
+                aria-pressed={eventTab === 'completed'}
                 onClick={() => setEventTab('completed')}
-                style={{
-                  padding: '0.35rem 0.85rem',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  borderRadius: '6px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  backgroundColor: eventTab === 'completed' ? 'var(--pine-dark)' : 'transparent',
-                  color: eventTab === 'completed' ? '#FFFFFF' : 'var(--text-secondary)',
-                  transition: 'all 0.15s ease',
-                }}
               >
                 Selesai
               </button>
