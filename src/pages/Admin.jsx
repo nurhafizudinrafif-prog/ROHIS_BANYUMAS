@@ -668,7 +668,7 @@ export default function Admin() {
               }}
             >
               <LayoutDashboard size={18} />
-              <span>Ringkasan</span>
+              <span>Beranda</span>
             </button>
 
             <button
