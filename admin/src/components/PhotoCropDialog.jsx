@@ -17,10 +17,12 @@ export default function PhotoCropDialog({source,fromUpload,initialRatio='origina
       for(const candidate of photoSources(source)) {
         try{const next=await loadPhoto(candidate);if(alive)setImage(next);return;}catch{if(!alive)return;}
       }
-      if(alive)setLoadError('Foto tidak dapat dibaca untuk crop. Beberapa link eksternal atau Google Drive membatasi pengeditan gambar. Pilih file foto dari perangkat untuk melanjutkan.');
+      if(alive)setLoadError(fromUpload
+        ? 'Foto ini tidak bisa dibuka di browser. Coba pilih versi JPG, PNG, atau WebP.'
+        : 'Foto dari tautan ini tidak dapat diedit. Pilih file foto dari perangkat.');
     })();
     return()=>{alive=false;};
-  },[source]);
+  },[source,fromUpload]);
   useEffect(()=>{
     const previous=document.activeElement;const overflow=document.body.style.overflow;document.body.style.overflow='hidden';
     dialog.current?.focus();
@@ -58,11 +60,14 @@ export default function PhotoCropDialog({source,fromUpload,initialRatio='origina
     if(!image||!oriented||!rect||saving)return;
     setSaving(true);setError('');
     try{
-      if(original&&/^data:image\/(?:svg\+xml|gif);base64,/i.test(source)&&source.length<700000){onApply(source);return;}
       const src=original?orientPhoto(image,0):oriented;
       const crop=original?cropRectangle(src.width,src.height,'original',1):rect;
-      onApply(exportCrop(src,crop));
-    }catch(err){setError('Gagal menyimpan hasil foto. '+(err?.name==='SecurityError'?'Pilih file lokal agar foto dapat diedit.':err.message||''));setSaving(false);}
+      await onApply(exportCrop(src,crop));
+    }catch(err){
+      setError(err?.name==='SecurityError'?'Pilih file lokal agar foto dapat diedit.':err.message||'Gagal mengunggah foto.');
+    }finally{
+      setSaving(false);
+    }
   };
   const keys=e=>{
     e.stopPropagation();
@@ -101,7 +106,7 @@ export default function PhotoCropDialog({source,fromUpload,initialRatio='origina
           {error&&<p role="alert" className="photo-crop-error">{error}</p>}
         </section>
       </div>
-      <div className="modal-footer-responsive photo-crop-footer"><span className="photo-crop-note">{fromUpload?'Foto belum disimpan sampai kamu menerapkan hasil.':'Foto lama tidak berubah sebelum hasil diterapkan.'}</span><div className="photo-crop-footer-actions">{fromUpload&&<button type="button" className="btn-secondary-soft" onClick={()=>apply(true)} disabled={!image||saving}>Tanpa crop</button>}<button type="button" className="btn-secondary-soft" onClick={onClose} disabled={saving}>Batal</button><button type="button" className="btn-pine" onClick={()=>apply(false)} disabled={!image||saving}><Check size={16}/> Terapkan foto</button></div></div>
+      <div className="modal-footer-responsive photo-crop-footer"><span className="photo-crop-note">Setelah diterapkan, foto diunggah ke server. Simpan konten untuk memasangnya.</span><div className="photo-crop-footer-actions">{fromUpload&&<button type="button" className="btn-secondary-soft" onClick={()=>apply(true)} disabled={!image||saving}>Tanpa crop</button>}<button type="button" className="btn-secondary-soft" onClick={onClose} disabled={saving}>Batal</button><button type="button" className="btn-pine" onClick={()=>apply(false)} disabled={!image||saving}><Check size={16}/> {saving?'Mengunggah…':'Terapkan foto'}</button></div></div>
     </div>
   </div>,document.body);
 }

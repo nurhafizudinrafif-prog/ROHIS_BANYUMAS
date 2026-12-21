@@ -3,6 +3,11 @@ import { Upload, Trash2, Image as ImageIcon, RefreshCw, Crop } from 'lucide-reac
 import { extractGoogleDriveId } from '../utils/media';
 import PhotoCropDialog from './PhotoCropDialog';
 import { photoSources } from '../utils/photoCrop';
+import { uploadPhoto } from '@shared/services/cloudSync.js';
+
+const PHOTO_FILE_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.heic,.heif';
+const PHOTO_FILE_TYPE = /^image\/(?:jpeg|png|webp|gif|avif|heic|heif)$/i;
+const PHOTO_FILE_EXTENSION = /\.(?:jpe?g|png|webp|gif|avif|heic|heif)$/i;
 
 export default function ImageUploadField({
   label,
@@ -25,14 +30,15 @@ export default function ImageUploadField({
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
 
-    if (!file.type.startsWith('image/')) {
-      alert('Mohon pilih berkas gambar yang valid (JPG, PNG, WebP, GIF, SVG).');
+    if (!(file.type ? PHOTO_FILE_TYPE.test(file.type) : PHOTO_FILE_EXTENSION.test(file.name))) {
+      alert('Pilih file foto, misalnya JPG, PNG, atau WebP.');
       return;
     }
 
-    if (file.size > 8 * 1024 * 1024) {
-      alert('Ukuran berkas melebihi 8MB. Mohon gunakan foto dengan ukuran lebih kecil.');
+    if (file.size > 20 * 1024 * 1024) {
+      alert('Ukuran foto melebihi 20 MB. Pilih foto yang lebih kecil.');
       return;
     }
 
@@ -54,10 +60,10 @@ export default function ImageUploadField({
       alert('Gagal membaca berkas gambar.');
     };
     reader.readAsDataURL(file);
-    e.target.value = '';
   };
 
   const isDataUrl = typeof value === 'string' && value.startsWith('data:image');
+  const isServerPhoto = typeof value === 'string' && /\/api\/sync\?photo=[a-f0-9-]{36}$/i.test(value);
   const driveId = typeof value === 'string' ? extractGoogleDriveId(value) : null;
   const isDrive = Boolean(driveId);
   const candidates = photoSources(value);
@@ -131,7 +137,7 @@ export default function ImageUploadField({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept={PHOTO_FILE_TYPES}
           style={{ display: 'none' }}
           onChange={handleFileChange}
         />
@@ -194,10 +200,10 @@ export default function ImageUploadField({
                   color: isDataUrl ? 'var(--pine-dark)' : isDrive ? 'var(--accent-brass-dark)' : 'var(--text-secondary)',
                 }}
               >
-                {isDataUrl ? 'UPLOAD LOKAL' : isDrive ? 'GOOGLE DRIVE' : 'LINK URL'}
+                {isServerPhoto ? 'SERVER' : isDataUrl ? 'FILE FOTO' : isDrive ? 'GOOGLE DRIVE' : 'LINK URL'}
               </span>
               <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--pine-dark)' }}>
-                {isDataUrl ? 'Foto Tersimpan' : isDrive ? 'Drive Terhubung' : 'Foto Online'}
+                {isServerPhoto ? 'Foto terunggah' : isDataUrl ? 'Foto terlampir' : isDrive ? 'Drive Terhubung' : 'Foto Online'}
               </span>
             </div>
             <p
@@ -256,7 +262,13 @@ export default function ImageUploadField({
         initialRatio={cropRatio}
         onChooseFile={() => fileInputRef.current?.click()}
         onClose={() => setCropSpec(null)}
-        onApply={next => { onChange(next); setLoadError(false); setPreviewIndex(0); setCropSpec(null); }}
+        onApply={async next => {
+          const url = await uploadPhoto(next);
+          onChange(url);
+          setLoadError(false);
+          setPreviewIndex(0);
+          setCropSpec(null);
+        }}
       />}
 
       {tip && (

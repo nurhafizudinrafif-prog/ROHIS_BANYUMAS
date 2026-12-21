@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import fs from 'node:fs'
 import path from 'node:path'
+import { localPhotoSync } from '../shared/services/localPhotoSync.js'
 import { sanitizeAndProtect, scanValueForThreats } from '../shared/services/securitySanitizer.js'
 import { fallbackData } from '../shared/data/fallback.js'
 
@@ -96,7 +97,7 @@ function localSyncPlugin() {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), localSyncPlugin()],
+  plugins: [react(), tailwindcss(), localPhotoSync(), localSyncPlugin()],
   server: {
     port: 3000,
     fs: {

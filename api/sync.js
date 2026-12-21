@@ -6,6 +6,7 @@
 
 import { fallbackData } from '../shared/data/fallback.js';
 import { sanitizeAndProtect, scanValueForThreats } from '../shared/services/securitySanitizer.js';
+import { handlePhotoStorage, PHOTO_KEY_PREFIX } from '../shared/services/photoStorage.js';
 
 const UPSTASH_URL =
   process.env.UPSTASH_REDIS_REST_URL ||
@@ -16,6 +17,27 @@ const UPSTASH_TOKEN =
   process.env.UPSTASH_REDIS_REST_TOKEN ||
   process.env.VITE_UPSTASH_REDIS_REST_TOKEN ||
   '';
+
+async function photoCommand(command) {
+  const response = await fetch(UPSTASH_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${UPSTASH_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(command),
+  });
+  const body = await response.json();
+  if (!response.ok || body.error) throw new Error('Photo storage command failed.');
+  return body.result;
+}
+
+const photoStorage = UPSTASH_TOKEN ? {
+  read: id => photoCommand(['GET', PHOTO_KEY_PREFIX + id]),
+  async write(id, image) {
+    await photoCommand(['SET', PHOTO_KEY_PREFIX + id, image]);
+  },
+} : null;
 
 const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || '';
 const ADMIN_USER = (process.env.ADMIN_USERNAME || 'admin_rokaba').toLowerCase();
@@ -101,12 +123,23 @@ export default async function handler(req, res) {
     return res.status(204).end();
   }
 
+  if (req.query?.photo !== undefined) {
+    return handlePhotoStorage(req, res, {
+      photo: req.query.photo,
+      authorized: req.method === 'POST' && isAuthorizedAdmin(req),
+      storage: photoStorage,
+    });
+  }
+
   // 1. PUBLIC READ ENDPOINT (GET)
   if (req.method === 'GET') {
     const { key } = req.query || {};
 
     // Single key read
     if (key) {
+      if (typeof key === 'string' && key.startsWith(PHOTO_KEY_PREFIX)) {
+        return res.status(404).json({ error: 'Gunakan URL foto.' });
+      }
       if (UPSTASH_URL && UPSTASH_TOKEN) {
         try {
           const redisRes = await fetch(`${UPSTASH_URL}/get/${encodeURIComponent(key)}`, {
@@ -206,6 +239,9 @@ export default async function handler(req, res) {
     const { key, value } = payload || {};
     if (!key || typeof key !== 'string') {
       return res.status(400).json({ error: 'Parameter "key" wajib diisi.' });
+    }
+    if (key.startsWith(PHOTO_KEY_PREFIX)) {
+      return res.status(400).json({ error: 'Gunakan unggahan foto.' });
     }
 
     // SECURITY CHECK: Threat & Anti-Defacement Scan + Schema validation on submitted data

@@ -38,6 +38,25 @@ function isJsonResponse(res) {
   return ct.includes('application/json');
 }
 
+export async function uploadPhoto(image) {
+  let response;
+  try {
+    response = await fetch(getSyncEndpoint('?photo=upload'), {
+      method: 'POST',
+      headers: getAdminAuthHeaders(),
+      body: JSON.stringify({ image }),
+    });
+  } catch {
+    throw new Error('Tidak bisa menghubungi server foto. Coba lagi.');
+  }
+
+  const result = isJsonResponse(response) ? await response.json().catch(() => null) : null;
+  if (!response.ok || typeof result?.id !== 'string') {
+    throw new Error(result?.error || 'Foto gagal diunggah ke server. Coba lagi.');
+  }
+  return getSyncEndpoint(`?photo=${encodeURIComponent(result.id)}`);
+}
+
 const LOCAL_EDITS_KEY = 'rokaba:__local_edits';
 
 function getLocalEditsMap() {

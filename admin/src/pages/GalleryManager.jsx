@@ -32,6 +32,8 @@ export default function GalleryManager() {
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteConfirmItem, setDeleteConfirmItem] = useState(null);
   const [editingAlbum, setEditingAlbum] = useState(null);
+  const [isSavingAlbum, setIsSavingAlbum] = useState(false);
+  const [albumError, setAlbumError] = useState('');
 
   // Form State for Album / Media Item
   const [albumForm, setAlbumForm] = useState({
@@ -74,6 +76,7 @@ export default function GalleryManager() {
 
   const handleOpenAdd = () => {
     setEditingAlbum(null);
+    setAlbumError('');
     setAlbumForm({
       title: '',
       category: 'Dokumentasi',
@@ -83,7 +86,7 @@ export default function GalleryManager() {
         year: 'numeric',
       }),
       description: '',
-      type: mediaTypeTab === 'Video' ? 'Video' : 'Foto',
+      type: 'Foto',
       coverImage: '',
       media: [],
     });
@@ -92,6 +95,7 @@ export default function GalleryManager() {
 
   const handleOpenEdit = (album) => {
     setEditingAlbum(album);
+    setAlbumError('');
     const normalized = normalizeMediaList(album);
     const isVid =
       album.type === 'video' ||
@@ -129,26 +133,43 @@ export default function GalleryManager() {
 
   const handleSaveAlbum = async (e) => {
     e.preventDefault();
+    if (isSavingAlbum) return;
+    setAlbumError('');
     if (!albumForm.title.trim()) {
-      alert('Judul media wajib diisi!');
+      setAlbumError('Judul dokumentasi wajib diisi.');
       return;
     }
 
+    const coverImage = albumForm.coverImage.trim();
+    const previousCover = editingAlbum?.coverImage || editingAlbum?.image || '';
+    const coverChanged = coverImage !== previousCover;
+    if (!editingAlbum && !coverImage) {
+      setAlbumError('Pilih foto untuk dokumentasi ini.');
+      return;
+    }
+    if (coverChanged && isVideoMedia(coverImage)) {
+      setAlbumError('Galeri hanya menerima foto baru. Pilih foto dari perangkat atau gunakan tautan gambar.');
+      return;
+    }
+
+    const media = previousCover && coverChanged ? albumForm.media.flatMap(item => {
+      if (item.url !== previousCover || isVideoMedia(item)) return [item];
+      return coverImage ? [{ ...item, url: coverImage }] : [];
+    }) : albumForm.media;
+
     const payload = {
+      ...editingAlbum,
       id: editingAlbum ? editingAlbum.id : `gal-${Date.now()}`,
       title: albumForm.title.trim(),
       category: albumForm.category || 'Dokumentasi',
       date: albumForm.date.trim(),
       description: albumForm.description.trim(),
       type: albumForm.type.toLowerCase(),
-      coverImage: albumForm.coverImage || '',
-      image: albumForm.coverImage || '',
-      media:
-        albumForm.media.length > 0
-          ? albumForm.media
-          : albumForm.coverImage
-          ? [{ url: albumForm.coverImage, type: albumForm.type.toLowerCase(), caption: albumForm.title }]
-          : [],
+      coverImage,
+      image: coverImage,
+      media: media.length > 0 || !coverImage
+        ? media
+        : [{ url: coverImage, type: isVideoMedia(coverImage) ? 'video' : 'image', caption: albumForm.title }],
     };
 
     let updatedList;
@@ -158,8 +179,21 @@ export default function GalleryManager() {
       updatedList = [payload, ...(gallery || [])];
     }
 
-    await updateData('gallery', updatedList);
-    setModalOpen(false);
+    setIsSavingAlbum(true);
+    try {
+      const result = await updateData('gallery', updatedList, { optimistic: false });
+      if (!result.success || result.source === 'local') {
+        setAlbumError(result.error || 'Galeri belum tersimpan ke server. Coba lagi.');
+        return;
+      }
+      if (!editingAlbum && mediaTypeTab === 'Video') setMediaTypeTab('Foto');
+      setModalOpen(false);
+    } catch {
+      setAlbumError('Galeri belum tersimpan ke server. Coba lagi.');
+      return;
+    } finally {
+      setIsSavingAlbum(false);
+    }
 
     try {
       if (addAuditLog && user) {
@@ -183,12 +217,12 @@ export default function GalleryManager() {
             Galeri
           </h1>
           <p className="text-secondary" style={{ fontSize: '0.88rem', marginTop: '0.2rem' }}>
-            Kelola dokumentasi foto dan video kegiatan ROHIS.
+            Kelola foto dokumentasi kegiatan ROHIS.
           </p>
         </div>
 
         <button onClick={handleOpenAdd} className="btn btn-pine">
-          <Plus size={16} /> Tambah media
+          <Plus size={16} /> Tambah foto
         </button>
       </div>
 
@@ -359,7 +393,7 @@ export default function GalleryManager() {
           <div className="admin-soft-card" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '3rem 1.5rem', color: 'var(--text-muted)' }}>
             <ImageIcon size={36} style={{ margin: '0 auto 0.75rem', opacity: 0.5 }} />
             <p style={{ margin: 0, fontWeight: 600, color: 'var(--pine-dark)' }}>Tidak ada media ditemukan</p>
-            <p style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>Klik tombol Tambah Media untuk menambahkan foto atau video baru.</p>
+            <p style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>Klik Tambah foto untuk mengunggah dokumentasi baru.</p>
           </div>
         )}
       </div>
@@ -368,7 +402,7 @@ export default function GalleryManager() {
           RESPONSIVE MODAL: EDIT / TAMBAH MEDIA
           ═══════════════════════════════════════════════════════════════ */}
       {modalOpen && (
-        <div className="modal-backdrop-responsive" onClick={() => setModalOpen(false)}>
+        <div className="modal-backdrop-responsive" onClick={() => { if (!isSavingAlbum) setModalOpen(false); }}>
           <div
             className="modal-card-responsive"
             style={{ maxWidth: 760 }}
@@ -382,7 +416,7 @@ export default function GalleryManager() {
                 </span>
                 <div>
                   <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
-                    {editingAlbum ? 'Edit Media Galeri' : 'Tambah Media Baru'}
+                    {editingAlbum ? 'Edit Dokumentasi' : 'Tambah Foto Dokumentasi'}
                   </h3>
                   <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0 }}>
                     Dokumentasi kegiatan dan arsip resmi ROHIS
@@ -393,6 +427,7 @@ export default function GalleryManager() {
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setModalOpen(false)}
+                disabled={isSavingAlbum}
                 aria-label="Tutup dialog"
               >
                 <X size={18} />
@@ -434,17 +469,6 @@ export default function GalleryManager() {
 
                 <div className="form-grid-2-soft">
                   <div className="form-group-soft">
-                    <label className="form-label-soft">Tipe Media</label>
-                    <select
-                      className="form-select-soft"
-                      value={albumForm.type}
-                      onChange={(e) => setAlbumForm({ ...albumForm, type: e.target.value })}
-                    >
-                      <option value="Foto">Foto</option>
-                      <option value="Video">Video</option>
-                    </select>
-                  </div>
-                  <div className="form-group-soft">
                     <label className="form-label-soft">Tanggal Pelaksanaan</label>
                     <input
                       type="text"
@@ -472,10 +496,15 @@ export default function GalleryManager() {
                   <ImageUploadField
                     label={albumForm.type === 'Video' ? 'Foto Sampul Video (Thumbnail)' : 'Foto Utama'} cropRatio="16:9"
                     value={albumForm.coverImage}
-                    onChange={(val) => setAlbumForm({ ...albumForm, coverImage: val })}
-                    placeholder="Upload file atau tempel link Google Drive/URL..."
+                    onChange={val => {
+                      setAlbumError('');
+                      setAlbumForm(current => ({ ...current, coverImage: val }));
+                    }}
+                    placeholder="Pilih foto dari perangkat atau tempel tautan gambar..."
+                    tip="Foto dari HP atau laptop langsung diunggah setelah diterapkan."
                   />
                 </div>
+                {albumError && <p role="alert" className="text-sm" style={{ color: 'var(--status-red)' }}>{albumError}</p>}
               </div>
 
               {/* Modal Sticky Footer */}
@@ -487,6 +516,7 @@ export default function GalleryManager() {
                       className="btn btn-secondary-soft"
                       style={{ color: '#EF4444' }}
                       onClick={() => setDeleteConfirmItem(editingAlbum)}
+                      disabled={isSavingAlbum}
                     >
                       <Trash2 size={15} /> Hapus media
                     </button>
@@ -498,15 +528,17 @@ export default function GalleryManager() {
                     type="button"
                     className="btn btn-secondary-soft"
                     onClick={() => setModalOpen(false)}
+                    disabled={isSavingAlbum}
                   >
                     Batal
                   </button>
                   <button
                     type="submit"
                     className="btn btn-pine"
+                    disabled={isSavingAlbum}
                   >
                     <Save size={15} />
-                    <span>{editingAlbum ? 'Simpan perubahan' : 'Tambah media'}</span>
+                    <span>{isSavingAlbum ? 'Menyimpan…' : editingAlbum ? 'Simpan perubahan' : 'Simpan foto'}</span>
                   </button>
                 </div>
               </div>

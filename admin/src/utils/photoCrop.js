@@ -72,6 +72,7 @@ export function exportCrop(source,rect) {
   let result=canvas.toDataURL('image/webp',.86);
   if(result.length>600000&&result.startsWith('data:image/webp')) result=canvas.toDataURL('image/webp',.72);
   if(result.length>900000){renderCrop(canvas,source,rect,900);result=canvas.toDataURL('image/webp',.76);}
+  if(result.length>1200000){renderCrop(canvas,source,rect,560);result=canvas.toDataURL('image/webp',.72);}
   if(!result.startsWith('data:image/')) throw new Error('Hasil crop tidak dapat dibuat.');
   return result;
 }

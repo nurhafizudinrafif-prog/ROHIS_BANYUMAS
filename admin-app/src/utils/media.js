@@ -121,11 +121,12 @@ export function isVideoMedia(mediaItem) {
   if (typeof mediaItem === 'object' && mediaItem.type === 'video') return true;
   const url = (typeof mediaItem === 'string' ? mediaItem : mediaItem.url || '').toLowerCase();
   if (!url) return false;
+  if (/^data:video\//i.test(url)) return true;
   if (url.includes('youtube.com') || url.includes('youtu.be')) return true;
   if (url.includes('tiktok.com')) return true;
   if (url.includes('instagram.com/reel')) return true;
   if (isGoogleDriveUrl(url) && ((typeof mediaItem === 'object' && mediaItem.type === 'video') || url.includes('video') || url.includes('mp4'))) return true;
-  if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) return true;
+  if (/\.(mp4|m4v|webm|og[gv]|mov|avi|mkv|wmv|mpeg|mpg|3gp)(?:[?#].*)?$/i.test(url)) return true;
   return false;
 }
 
