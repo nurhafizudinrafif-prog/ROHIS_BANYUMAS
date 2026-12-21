@@ -402,6 +402,21 @@ body::before {
   }
   .admin-mobile-preview-toggle span { margin-right: auto; }
 }
+@media (max-width: 768px) {
+  .admin-section-pills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-section-pill {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: clamp(10px, 2.7vw, 14px);
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .admin-section-pill:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
 @media (max-width: 740px) {
   .admin-mobile-cards { display: grid; gap: 12px; }
   .admin-desktop-table:has(~ .admin-mobile-cards) { display: none; }

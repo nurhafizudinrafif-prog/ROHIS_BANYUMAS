@@ -366,29 +366,6 @@
     gap: 16px;
   }
 
-  .admin-section-nav-wrap {
-    position: static;
-    width: 100%;
-    padding: 10px;
-  }
-
-  .admin-section-pills {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .admin-section-pill {
-    white-space: nowrap;
-    padding: 8px 14px;
-    border-radius: 999px;
-  }
-
-  .admin-section-pill.active::before {
-    display: none;
-  }
-
   .admin-section-save-actions {
     width: 100%;
   }
