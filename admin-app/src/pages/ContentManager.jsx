@@ -22,6 +22,7 @@ import AdminHomeCMS from '../components/AdminHomeCMS';
 import ImageUploadField from '../components/ImageUploadField';
 const ArticleEditor = lazy(() => import('../components/ArticleEditor'));
 import { getDirectImageUrl } from '../utils/media';
+import { getEffectiveEventStatus, sortEventsByDate } from '@shared/services/eventSchedule.js';
 
 const schemas = {
   articles: {
@@ -135,7 +136,7 @@ export default function ContentManager() {
   }
 
   // Filter list
-  const filtered = items.filter((item) => {
+  const filteredBase = items.filter((item) => {
     // Search match
     const q = search.toLowerCase();
     const strMatch = JSON.stringify(item).toLowerCase().includes(q);
@@ -146,14 +147,20 @@ export default function ContentManager() {
       if (type !== 'schools' && (item.category || item.type) && (item.category || item.type) !== categoryFilter) return false;
     }
 
-    // Events tab filter
+    // Events tab filter (otomatis Selesai jika lewat tanggal & jam)
     if (type === 'events') {
-      if (eventTab === 'upcoming' && item.status === 'completed') return false;
-      if (eventTab === 'completed' && item.status !== 'completed') return false;
+      const effectiveStatus = getEffectiveEventStatus(item);
+      if (eventTab === 'upcoming' && effectiveStatus === 'completed') return false;
+      if (eventTab === 'completed' && effectiveStatus !== 'completed') return false;
     }
 
     return strMatch;
   });
+
+  const filtered =
+    type === 'events'
+      ? sortEventsByDate(filteredBase, eventTab === 'completed' ? 'desc' : 'asc')
+      : filteredBase;
 
   const handleOpenNew = () => {
     const newItem = {
@@ -386,24 +393,35 @@ export default function ContentManager() {
                     )}
 
                     {/* Events row */}
-                    {type === 'events' && (
-                      <>
-                        <td>
-                          <div style={{ fontWeight: 600, color: 'var(--pine-dark)' }}>{item.title}</div>
-                        </td>
-                        <td style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                          {item.date || '—'}
-                        </td>
-                        <td style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                          {item.location || '—'}
-                        </td>
-                        <td>
-                          <span className={item.status === 'completed' ? 'badge-soft-brass' : 'badge-soft-pine'}>
-                            {item.status === 'completed' ? 'Selesai' : 'Mendatang'}
-                          </span>
-                        </td>
-                      </>
-                    )}
+                    {type === 'events' && (() => {
+                      const effectiveStatus = getEffectiveEventStatus(item);
+                      const isDone = effectiveStatus === 'completed';
+                      const isAutoDone = isDone && item.status !== 'completed';
+                      return (
+                        <>
+                          <td>
+                            <div style={{ fontWeight: 600, color: 'var(--pine-dark)' }}>{item.title}</div>
+                          </td>
+                          <td style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                            <div>{item.date || '—'}</div>
+                            {item.time && (
+                              <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{item.time}</div>
+                            )}
+                          </td>
+                          <td style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                            {item.location || '—'}
+                          </td>
+                          <td>
+                            <span
+                              className={isDone ? 'badge-soft-brass' : 'badge-soft-pine'}
+                              title={isAutoDone ? 'Otomatis selesai karena tanggal & jam sudah lewat' : undefined}
+                            >
+                              {isDone ? 'Selesai' : 'Mendatang'}
+                            </span>
+                          </td>
+                        </>
+                      );
+                    })()}
 
                     {/* Schools row */}
                     {type === 'schools' && (
@@ -485,11 +503,14 @@ export default function ContentManager() {
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
                     {type === 'articles' && <span className="badge-soft-brass">{item.category || 'Motivasi'}</span>}
-                    {type === 'events' && (
-                      <span className={item.status === 'completed' ? 'badge-soft-brass' : 'badge-soft-pine'}>
-                        {item.status === 'completed' ? 'Selesai' : 'Mendatang'}
-                      </span>
-                    )}
+                    {type === 'events' && (() => {
+                      const isDone = getEffectiveEventStatus(item) === 'completed';
+                      return (
+                        <span className={isDone ? 'badge-soft-brass' : 'badge-soft-pine'}>
+                          {isDone ? 'Selesai' : 'Mendatang'}
+                        </span>
+                      );
+                    })()}
                     {type === 'schools' && <span className="badge-soft-pine">{inferSchoolType(item)}</span>}
                     <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                       {item.date || item.author || item.pembina || item.location || ''}

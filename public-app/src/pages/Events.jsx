@@ -15,6 +15,11 @@ import {
 } from 'lucide-react';
 import { resolvePhotoUrl } from '../services/cmsService';
 import { useData } from '../context/DataContext';
+import {
+    getEffectiveEventStatus,
+    getEventStartTimestamp,
+    sortEventsByDate,
+} from '@shared/services/eventSchedule.js';
 import { lockPageScroll } from '../hooks/lockPageScroll';
 import FeatureCarousel from '../components/FeatureCarousel';
 import {
@@ -256,9 +261,15 @@ export default function Events() {
             Array.isArray(cmsEvents) && cmsEvents.length > 0
                 ? cmsEvents
                 : DEFAULT_EVENTS;
-        return raw.map((evt, idx) => {
+        const mapped = raw.map((evt, idx) => {
             const fallback = DEFAULT_EVENTS[idx % DEFAULT_EVENTS.length];
             const rawDate = evt.date || fallback.date;
+            const time = evt.time || fallback.time || '08.30 WIB – Selesai';
+            const effectiveStatus = getEffectiveEventStatus({
+                date: rawDate,
+                time,
+                status: evt.status || fallback.status,
+            });
             return {
                 id: evt.id || fallback.id || `evt-${idx}`,
                 title: evt.title || evt.name || fallback.title,
@@ -266,15 +277,26 @@ export default function Events() {
                 date: formatIndonesianDate(rawDate) || rawDate,
                 rawDate,
                 shortDate: evt.shortDate || getShortDate(rawDate, idx),
-                time: evt.time || fallback.time || '08.30 WIB – Selesai',
+                time,
                 location: evt.location || fallback.location || 'Kabupaten Banyumas',
                 speaker: evt.speaker || '',
-                status: formatEventStatus(evt.status || fallback.status),
+                statusKey: effectiveStatus,
+                status: formatEventStatus(effectiveStatus),
+                startTs: getEventStartTimestamp({ rawDate, time }),
                 image: resolvePhotoUrl(evt.image || evt.photo, fallback.image),
                 description:
                     evt.description || evt.summary || fallback.description,
             };
         });
+        const upcoming = sortEventsByDate(
+            mapped.filter((e) => e.statusKey !== 'completed'),
+            'asc'
+        );
+        const completed = sortEventsByDate(
+            mapped.filter((e) => e.statusKey === 'completed'),
+            'desc'
+        );
+        return [...upcoming, ...completed];
     }, [cmsEvents]);
 
     const eventCategories = useMemo(() => {
