@@ -29,6 +29,7 @@ import {
 import ImageUploadField from './ImageUploadField';
 import { parseImageUrl } from '@shared/services/mediaHelper.js';
 import { fallbackData } from '@shared/data/fallback.js';
+import { getHomeHighlights } from '@shared/data/homeHighlights.js';
 import { DEFAULT_WELCOME_LEADERS, getWelcomeParagraphs } from '@shared/data/welcome.js';
 const initialHomeContent = fallbackData['rokaba:home'];
 const defaultPrograms = fallbackData['rokaba:programs'];
@@ -71,6 +72,7 @@ export default function AdminHomeCMS({
     return draft ? { ...program, ...draft } : program;
   });
   const isDirty = isHomeDirty || Object.keys(programDrafts).length > 0;
+  const aboutHighlights = getHomeHighlights(formData.about || formData.homeAbout);
 
   const welcome = formData.sambutan || formData.welcome || formData.homeWelcome || {};
   const welcomeLeader = DEFAULT_WELCOME_LEADERS[activeWelcomeIndex];
@@ -100,8 +102,18 @@ export default function AdminHomeCMS({
     setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
-      about: { ...(prev.about || {}), [field]: val },
+      about: { ...(prev.about || prev.homeAbout), [field]: val },
     }));
+  };
+
+  const updateAboutHighlight = (index, field, value) => {
+    setIsHomeDirty(true);
+    setFormData(previous => {
+      const about = previous.about || previous.homeAbout || {};
+      const values = getHomeHighlights(about);
+      values[index] = { ...values[index], [field]: value };
+      return { ...previous, about: { ...about, values } };
+    });
   };
 
   const updateSambutan = (field, val) => {
@@ -512,28 +524,6 @@ export default function AdminHomeCMS({
                 />
               </div>
 
-              <div className="form-grid-2-soft">
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Nilai pertama</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={formData.about?.point1Title || ''}
-                    onChange={(e) => updateAbout('point1Title', e.target.value)}
-                    placeholder="Kolaborasi"
-                  />
-                </div>
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Nilai kedua</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={formData.about?.point2Title || ''}
-                    onChange={(e) => updateAbout('point2Title', e.target.value)}
-                    placeholder="Kepedulian"
-                  />
-                </div>
-              </div>
             </div>
 
             {/* Right Photo */}
@@ -547,6 +537,37 @@ export default function AdminHomeCMS({
               />
             </div>
           </div>
+
+          <section className="admin-about-highlights" aria-labelledby="admin-about-highlights-title">
+            <h3 id="admin-about-highlights-title">Sorotan profil di Beranda</h3>
+            <div className="form-grid-2-soft">
+              {aboutHighlights.map((highlight, index) => (
+                <fieldset className="admin-about-highlight" key={index}>
+                  <legend>Sorotan {index + 1}</legend>
+                  <div className="form-group-soft">
+                    <label className="form-label-soft" htmlFor={`admin-highlight-title-${index}`}>Judul</label>
+                    <input
+                      id={`admin-highlight-title-${index}`}
+                      type="text"
+                      className="form-input-soft"
+                      value={highlight.title}
+                      onChange={event => updateAboutHighlight(index, 'title', event.target.value)}
+                    />
+                  </div>
+                  <div className="form-group-soft">
+                    <label className="form-label-soft" htmlFor={`admin-highlight-desc-${index}`}>Deskripsi</label>
+                    <textarea
+                      id={`admin-highlight-desc-${index}`}
+                      rows={3}
+                      className="form-textarea-soft"
+                      value={highlight.desc}
+                      onChange={event => updateAboutHighlight(index, 'desc', event.target.value)}
+                    />
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+          </section>
         </div>
       )}
 
@@ -1000,9 +1021,13 @@ export default function AdminHomeCMS({
               <h3>{formData.about?.title || 'Tentang ROKABA'}</h3>
               <p style={{ marginBottom: '0.5rem' }}>{formData.about?.lead || 'Wadah kolaborasi ROHIS SMA, SMK, dan MA se-Kabupaten Banyumas.'}</p>
               <p>{formData.about?.paragraph1 || 'Ruang silaturahmi, berbagi inspirasi, dan menguatkan kapasitas pelajar Muslim.'}</p>
-              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
-                <span className="badge-soft badge-soft-pine">{formData.about?.point1Title || 'Kolaborasi'}</span>
-                <span className="badge-soft badge-soft-pine">{formData.about?.point2Title || 'Kepedulian'}</span>
+              <div className="admin-about-highlight-preview">
+                {aboutHighlights.filter(highlight => highlight.title || highlight.desc).map((highlight, index) => (
+                  <div key={index}>
+                    <strong>{highlight.title}</strong>
+                    <p>{highlight.desc}</p>
+                  </div>
+                ))}
               </div>
             </div>
           )}

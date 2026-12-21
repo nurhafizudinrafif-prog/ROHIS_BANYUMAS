@@ -179,6 +179,42 @@
   margin-top: 8px;
 }
 
+.admin-about-highlights {
+  margin-top: 20px;
+}
+
+.admin-about-highlights h3 {
+  margin-bottom: 12px;
+  color: var(--pine-dark);
+  font-size: 1rem;
+}
+
+.admin-about-highlight {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.admin-about-highlight legend {
+  padding-inline: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.admin-about-highlight-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.admin-about-highlight-preview > div {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 900px) {
   .admin-editor-split {
     grid-template-columns: 1fr;

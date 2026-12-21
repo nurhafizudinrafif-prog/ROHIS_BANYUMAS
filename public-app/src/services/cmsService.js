@@ -1,5 +1,6 @@
 import { fetchAllData, fetchData, saveData } from '@shared/services/cloudSync.js';
 import { fallbackData } from '@shared/data/fallback.js';
+import { getHomeHighlights } from '@shared/data/homeHighlights.js';
 import { getWelcomeParagraphs } from '@shared/data/welcome.js';
 import {
     extractDriveId,
@@ -136,28 +137,7 @@ function normalizeAbout(rawAbout = {}) {
     if (rawAbout.photoUrl || rawAbout.image) {
         about.image = rawAbout.photoUrl || rawAbout.image;
     }
-    if (Array.isArray(rawAbout.values) && rawAbout.values.length > 0) {
-        about.values = rawAbout.values;
-    } else if (rawAbout.point1Title || rawAbout.point2Title) {
-        const vals = [];
-        if (rawAbout.point1Title) {
-            vals.push({
-                title: rawAbout.point1Title,
-                desc:
-                    rawAbout.point1Desc ||
-                    'Menghubungkan ROHIS sekolah agar saling bertukar gagasan dan bergerak bersama.',
-            });
-        }
-        if (rawAbout.point2Title) {
-            vals.push({
-                title: rawAbout.point2Title,
-                desc:
-                    rawAbout.point2Desc ||
-                    'Menumbuhkan kepemimpinan pelajar yang santun, amanah, dan siap berkontribusi.',
-            });
-        }
-        about.values = vals;
-    }
+    about.values = getHomeHighlights(rawAbout).filter(highlight => highlight.title || highlight.desc);
     return about;
 }
 

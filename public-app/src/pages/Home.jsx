@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { DEFAULT_WELCOME_LEADERS } from '@shared/data/welcome.js';
+import { getHomeHighlights } from '@shared/data/homeHighlights.js';
 import {
     ArrowRight,
     ChevronLeft,
@@ -176,16 +177,7 @@ const DEFAULT_ABOUT_SUMMARY = {
     paragraph:
         'Sejak dirintis pada 2017, ROKABA berkomitmen menjadi ruang silaturahmi, berbagi inspirasi, menguatkan kapasitas pelajar Muslim, serta mendorong lahirnya program-program kebaikan yang berdampak di sekolah dan masyarakat.',
     image: '/documentation/02-muskerda.jpg',
-    values: [
-        {
-            title: 'Ukhuwah Lintas Sekolah',
-            desc: 'Menghubungkan 17 ROHIS sekolah agar saling bertukar gagasan dan bergerak bersama.',
-        },
-        {
-            title: 'Kaderisasi Beradab',
-            desc: 'Menumbuhkan kepemimpinan pelajar yang santun, amanah, dan siap berkontribusi.',
-        },
-    ],
+    values: getHomeHighlights(),
 };
 
 function tiltCover(event) {
