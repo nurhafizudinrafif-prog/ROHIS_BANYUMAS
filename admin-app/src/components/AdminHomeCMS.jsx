@@ -426,7 +426,7 @@ export default function AdminHomeCMS({
             />
           </div>
 
-          <div className="admin-home-actions admin-welcome-select" role="group" aria-label="Pilih sambutan ketua">
+          <div className="admin-welcome-select" role="group" aria-label="Pilih sambutan ketua">
             {DEFAULT_WELCOME_LEADERS.map((leader, index) => (
               <button
                 key={leader.id}
