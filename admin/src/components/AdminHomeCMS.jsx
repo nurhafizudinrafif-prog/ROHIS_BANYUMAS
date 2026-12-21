@@ -31,41 +31,53 @@ import { parseImageUrl } from '@shared/services/mediaHelper.js';
 import { fallbackData } from '@shared/data/fallback.js';
 const initialHomeContent = fallbackData['rokaba:home'];
 const defaultPrograms = fallbackData['rokaba:programs'];
-import { saveData } from '@shared/services/cloudSync.js';
+
+const getProgramKey = (program, index) => `program-${program.id ?? program.division ?? index}`;
+
+function getProgramDetails(program) {
+  return Array.isArray(program.details) ? program.details.filter(item => typeof item === 'string') : [];
+}
+
+function checkSaveResult(result) {
+  if (!result?.success) {
+    throw new Error(result?.error || 'Perubahan gagal disimpan.');
+  }
+  return result.source === 'local';
+}
 
 export default function AdminHomeCMS({
   homeContent,
   programs,
   onSaveHomeContent,
-  onSaveProgram,
-  showToast,
+  onSavePrograms,
 }) {
   // Local working state
   const [formData, setFormData] = useState(() => homeContent || initialHomeContent);
-  const [localPrograms, setLocalPrograms] = useState(() => (programs && programs.length > 0 ? programs : defaultPrograms));
+  const [programDrafts, setProgramDrafts] = useState({});
   const [activeSubTab, setActiveSubTab] = useState('hero'); // 'hero' | 'sambutan' | 'about' | 'programs' | 'stats' | 'closing' | 'sections'
   const [isSaving, setIsSaving] = useState(false);
-  const [isDirty, setIsDirty] = useState(false);
+  const [isHomeDirty, setIsHomeDirty] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState(null);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [expandedDivisions, setExpandedDivisions] = useState({ 0: true });
   const [expandedSections, setExpandedSections] = useState({ agenda: true });
 
-  // Sync from parent ONLY if user does not have active unsaved edits
-  useEffect(() => {
-    if (homeContent && !isDirty) {
-      setFormData(homeContent);
-    }
-  }, [homeContent, isDirty]);
+  const savedPrograms = programs?.length ? programs : defaultPrograms;
+  const localPrograms = savedPrograms.map((program, index) => {
+    const draft = programDrafts[getProgramKey(program, index)];
+    return draft ? { ...program, ...draft } : program;
+  });
+  const isDirty = isHomeDirty || Object.keys(programDrafts).length > 0;
 
   useEffect(() => {
-    if (programs && programs.length > 0 && !isDirty) {
-      setLocalPrograms(programs);
+    if (homeContent && !isHomeDirty) {
+      setFormData(homeContent);
     }
-  }, [programs, isDirty]);
+  }, [homeContent, isHomeDirty]);
 
   // Nested field updater helper
   const updateHero = (field, val) => {
-    setIsDirty(true);
+    setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
       hero: { ...(prev.hero || {}), [field]: val },
@@ -73,7 +85,7 @@ export default function AdminHomeCMS({
   };
 
   const updateAbout = (field, val) => {
-    setIsDirty(true);
+    setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
       about: { ...(prev.about || {}), [field]: val },
@@ -81,7 +93,7 @@ export default function AdminHomeCMS({
   };
 
   const updateSambutan = (field, val) => {
-    setIsDirty(true);
+    setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
       sambutan: { ...(prev.sambutan || {}), [field]: val },
@@ -89,7 +101,7 @@ export default function AdminHomeCMS({
   };
 
   const updateClosing = (field, val) => {
-    setIsDirty(true);
+    setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
       closing: { ...(prev.closing || {}), [field]: val },
@@ -97,7 +109,7 @@ export default function AdminHomeCMS({
   };
 
   const updateSection = (secName, field, val) => {
-    setIsDirty(true);
+    setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
       sectionHeaders: {
@@ -118,7 +130,7 @@ export default function AdminHomeCMS({
   };
 
   const updateStat = (index, field, val) => {
-    setIsDirty(true);
+    setIsHomeDirty(true);
     setFormData((prev) => {
       const newStats = [...(prev.stats || [])];
       newStats[index] = { ...newStats[index], [field]: val };
@@ -127,7 +139,7 @@ export default function AdminHomeCMS({
   };
 
   const handleAddStat = () => {
-    setIsDirty(true);
+    setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
       stats: [...(prev.stats || []), { value: 10, suffix: '+', label: 'Statistik Baru' }],
@@ -135,7 +147,7 @@ export default function AdminHomeCMS({
   };
 
   const handleDeleteStat = (index) => {
-    setIsDirty(true);
+    setIsHomeDirty(true);
     setFormData((prev) => ({
       ...prev,
       stats: (prev.stats || []).filter((_, i) => i !== index),
@@ -143,13 +155,12 @@ export default function AdminHomeCMS({
   };
 
   // Program / Divisi handlers
-  const updateProgramField = (pIndex, field, val) => {
-    setIsDirty(true);
-    setLocalPrograms((prev) => {
-      const updated = [...prev];
-      updated[pIndex] = { ...updated[pIndex], [field]: val };
-      return updated;
-    });
+  const updateProgramField = (key, field, value) => {
+    setSaveFeedback(null);
+    setProgramDrafts(previous => ({
+      ...previous,
+      [key]: { ...previous[key], [field]: value },
+    }));
   };
 
   const toggleDivisionExpand = (idx) => {
@@ -160,47 +171,45 @@ export default function AdminHomeCMS({
     setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleSaveIndividualProgram = async (prog) => {
+  const handleSave = async (programKey = null) => {
+    if (isSaving) return;
     setIsSaving(true);
+    setSaveFeedback(null);
+    let savedLocally = false;
     try {
-      if (onSaveProgram) {
-        await onSaveProgram(prog.id, prog);
+      if (!programKey && isHomeDirty) {
+        savedLocally = checkSaveResult(await onSaveHomeContent(formData));
+        if (!savedLocally) setIsHomeDirty(false);
       }
-      await saveData('rokaba:programs', localPrograms);
-      if (showToast) showToast(`Program "${prog.title || prog.name}" berhasil disimpan!`, 'success');
-    } catch (err) {
-      console.error('Error saving program:', err);
-      if (showToast) showToast('Gagal menyimpan program.', 'error');
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
-  // Save All Changes
-  const handleSaveAll = async () => {
-    setIsSaving(true);
-    try {
-      if (onSaveHomeContent) {
-        await onSaveHomeContent(formData);
-      }
-      if (onSaveProgram && localPrograms) {
-        localPrograms.forEach((prog) => {
-          onSaveProgram(prog.id, prog);
+      const keys = programKey ? [programKey] : Object.keys(programDrafts);
+      if (keys.length) {
+        const nextPrograms = savedPrograms.map((program, index) => {
+          const key = getProgramKey(program, index);
+          if (!keys.includes(key) || !programDrafts[key]) return program;
+          const draft = { ...programDrafts[key] };
+          if (Array.isArray(draft.details)) {
+            draft.details = draft.details.map(item => item.trim()).filter(Boolean);
+          }
+          return { ...program, ...draft };
         });
+        const programsSavedLocally = checkSaveResult(await onSavePrograms(nextPrograms));
+        savedLocally = savedLocally || programsSavedLocally;
+        if (!programsSavedLocally) {
+          setProgramDrafts(previous => Object.fromEntries(
+            Object.entries(previous).filter(([key]) => !keys.includes(key))
+          ));
+        }
       }
 
-      await saveData('rokaba:home', formData);
-      await saveData('rokaba:programs', localPrograms);
-      setIsDirty(false);
-
-      if (showToast) {
-        showToast('Konten beranda berhasil disimpan ke Cloud & sinkron ke web publik!', 'success');
-      }
-    } catch (err) {
-      console.error('Error saving home content:', err);
-      if (showToast) {
-        showToast('Terjadi kesalahan saat menyimpan data ke cloud.', 'error');
-      }
+      setSaveFeedback({
+        programKey,
+        message: savedLocally
+          ? 'Tersimpan di perangkat ini. Sinkronisasi ke web publik belum terkonfirmasi.'
+          : programKey ? 'Perubahan divisi tersimpan.' : 'Perubahan tersimpan.',
+      });
+    } catch (error) {
+      setSaveFeedback({ programKey, message: error.message, error: true });
     } finally {
       setIsSaving(false);
     }
@@ -209,9 +218,9 @@ export default function AdminHomeCMS({
   const handleReset = () => {
     if (window.confirm('Batalkan seluruh perubahan yang belum disimpan dan kembalikan ke data tersimpan?')) {
       setFormData(homeContent || initialHomeContent);
-      setLocalPrograms(programs && programs.length > 0 ? programs : defaultPrograms);
-      setIsDirty(false);
-      if (showToast) showToast('Perubahan dibatalkan.', 'info');
+      setProgramDrafts({});
+      setIsHomeDirty(false);
+      setSaveFeedback(null);
     }
   };
 
@@ -272,7 +281,7 @@ export default function AdminHomeCMS({
 
       {/* Main 2-Column Body: Editor Form + Live Preview Card (Image 01-acuan-admin) */}
       <div className="admin-home-body-grid">
-        <div>
+        <fieldset className="admin-home-editor" disabled={isSaving} aria-label="Editor bagian beranda">
           {/* ═══════════════════════════════════════════════════════════════
               SUB-TAB 1: HERO & HEADLINE (Image 01-acuan-admin & 06)
               ═══════════════════════════════════════════════════════════════ */}
@@ -591,65 +600,110 @@ export default function AdminHomeCMS({
           ═══════════════════════════════════════════════════════════════ */}
       {activeSubTab === 'programs' && (
         <div className="admin-soft-card">
-          <p className="text-secondary" style={{ fontSize: '0.88rem', marginBottom: '1.25rem' }}>
-            Kelola nama program dan deskripsi program kerja untuk 5 divisi resmi ROKABA.
-          </p>
+          <div className="admin-program-intro">
+            <h2>Divisi &amp; Program Kerja</h2>
+            <p>Kelola judul, deskripsi, dan daftar program kerja yang tampil di halaman Tentang ROKABA.</p>
+            <a href="https://www.rohis-banyumas.web.id/about#program" target="_blank" rel="noopener noreferrer">
+              Lihat di web publik <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {localPrograms.map((prog, pIdx) => {
               const isExpanded = !!expandedDivisions[pIdx];
+              const programKey = getProgramKey(prog, pIdx);
+              const details = getProgramDetails(prog);
+              const programCount = details.filter(item => item.trim()).length;
+              const feedback = saveFeedback?.programKey === programKey ? saveFeedback : null;
               return (
-                <div key={prog.id || pIdx} className="admin-accordion-card">
-                  <div
-                    className="admin-accordion-header"
+                <div key={programKey} className="admin-accordion-card">
+                  <button
+                    type="button"
+                    className="admin-accordion-header admin-program-toggle"
                     onClick={() => toggleDivisionExpand(pIdx)}
+                    aria-expanded={isExpanded}
+                    aria-controls={`admin-program-panel-${pIdx}`}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                      <h3>{prog.division || prog.title || `Divisi ${pIdx + 1}`}</h3>
-                    </div>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                      {(prog.details || []).length} Butir Agenda
-                    </span>
-                  </div>
+                    {isExpanded ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+                    <strong>{prog.division || prog.title || `Divisi ${pIdx + 1}`}</strong>
+                    <span className="admin-program-count">{programCount} program kerja</span>
+                  </button>
 
-                  {isExpanded && (
-                    <div className="admin-accordion-body">
+                  <div id={`admin-program-panel-${pIdx}`} className="admin-accordion-body" hidden={!isExpanded}>
                       <div className="form-group-soft">
-                        <label className="form-label-soft">Nama program</label>
+                        <label className="form-label-soft" htmlFor={`program-title-${pIdx}`}>Judul divisi</label>
                         <input
+                          id={`program-title-${pIdx}`}
                           type="text"
                           className="form-input-soft"
-                          value={prog.title || ''}
-                          onChange={(e) => updateProgramField(pIdx, 'title', e.target.value)}
+                          value={prog.title ?? prog.name ?? ''}
+                          onChange={(e) => updateProgramField(programKey, 'title', e.target.value)}
                           placeholder="SDM (Sumber Daya Manusia)"
                         />
                       </div>
 
                       <div className="form-group-soft">
-                        <label className="form-label-soft">Deskripsi program</label>
+                        <label className="form-label-soft" htmlFor={`program-description-${pIdx}`}>Deskripsi divisi</label>
                         <textarea
+                          id={`program-description-${pIdx}`}
                           rows={3}
                           className="form-textarea-soft"
                           value={prog.description || ''}
-                          onChange={(e) => updateProgramField(pIdx, 'description', e.target.value)}
+                          onChange={(e) => updateProgramField(programKey, 'description', e.target.value)}
                           placeholder="Program pengembangan kapasitas dan pembinaan kader ROHIS di Kabupaten Banyumas."
                         />
                       </div>
 
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
+                      <div className="form-group-soft">
+                        <h3 className="form-label-soft">Daftar program kerja</h3>
+                        <ol className="admin-program-details">
+                          {details.map((item, index) => (
+                            <li className="admin-program-detail" key={index}>
+                              <span aria-hidden="true">{index + 1}.</span>
+                              <textarea
+                                rows={2}
+                                className="form-textarea-soft"
+                                aria-label={`Program kerja ${index + 1}`}
+                                value={item}
+                                onChange={(event) => updateProgramField(
+                                  programKey,
+                                  'details',
+                                  details.map((detail, i) => i === index ? event.target.value : detail)
+                                )}
+                                placeholder="Nama program kerja"
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-secondary-soft"
+                                aria-label={`Hapus program kerja ${index + 1}`}
+                                onClick={() => updateProgramField(programKey, 'details', details.filter((_, i) => i !== index))}
+                              >
+                                <Trash2 size={16} aria-hidden="true" />
+                              </button>
+                            </li>
+                          ))}
+                        </ol>
+                        <button
+                          type="button"
+                          className="btn btn-secondary-soft"
+                          onClick={() => updateProgramField(programKey, 'details', [...details, ''])}
+                        >
+                          <Plus size={16} aria-hidden="true" /> Tambah program kerja
+                        </button>
+                      </div>
+
+                      <div className="admin-program-actions">
                         <button
                           type="button"
                           className="btn btn-pine"
-                          style={{ padding: '0.45rem 1.25rem' }}
-                          onClick={() => handleSaveIndividualProgram(prog)}
-                          disabled={isSaving}
+                          onClick={() => handleSave(programKey)}
+                          disabled={!programDrafts[programKey]}
                         >
-                          Simpan program
+                          Simpan divisi
                         </button>
                       </div>
+                      {feedback && <p role={feedback.error ? 'alert' : 'status'}>{feedback.message}</p>}
                     </div>
-                  )}
                 </div>
               );
             })}
@@ -932,13 +986,18 @@ export default function AdminHomeCMS({
               <button
                 type="button"
                 className="btn btn-pine"
-                onClick={handleSaveAll}
-                disabled={isSaving}
+                onClick={() => handleSave()}
+                disabled={!isDirty}
               >
                 <Save size={15} aria-hidden="true" />
                 <span>{isSaving ? 'Menyimpan...' : 'Simpan perubahan'}</span>
               </button>
             </div>
+            {saveFeedback && !saveFeedback.programKey && (
+              <p className="admin-section-save-feedback" role={saveFeedback.error ? 'alert' : 'status'}>
+                {saveFeedback.message}
+              </p>
+            )}
           </footer>
 
           {/* Mobile Collapsible Preview Toggle (Image 14-hp-admin) */}
@@ -951,7 +1010,7 @@ export default function AdminHomeCMS({
             <span>{showMobilePreview ? 'Sembunyikan pratinjau' : 'Lihat pratinjau tampilan'}</span>
             {showMobilePreview ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
-        </div>
+        </fieldset>
 
         {/* Right Column: Live Preview Card (Image 01-acuan-admin) */}
         <aside id="admin-home-preview" className={`admin-live-preview-card ${showMobilePreview ? 'mobile-open' : ''}`}>
@@ -1058,11 +1117,19 @@ export default function AdminHomeCMS({
                     }}
                   >
                     <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--pine-dark)' }}>
-                      {p.title || p.division}
+                      {p.title || p.name || p.division}
                     </div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
                       {p.description}
                     </div>
+                    <ul className="admin-program-preview-list">
+                      {getProgramDetails(p).filter(item => item.trim()).map((item, index) => (
+                        <li key={index}>
+                          <CheckCircle2 size={14} aria-hidden="true" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 ))}
               </div>

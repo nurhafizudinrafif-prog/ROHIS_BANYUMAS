@@ -114,16 +114,14 @@ export default function ContentManager() {
         homeContent={dataCtx.home}
         programs={dataCtx.programs}
         onSaveHomeContent={async (newHome) => {
-          await dataCtx.updateData('home', newHome);
-          if (dataCtx.addAuditLog && user) {
-            await dataCtx.addAuditLog(user.id, user.username, 'UPDATE', 'home', 'Menyimpan konten beranda');
+          const result = await dataCtx.updateData('home', newHome, { optimistic: false });
+          if (result.success && result.source === 'cloud' && user) {
+            await dataCtx.addAuditLog(user.id, user.username, 'UPDATE', 'home', 'Menyimpan konten beranda')
+              .catch(error => console.error('Gagal mencatat perubahan beranda:', error));
           }
+          return result;
         }}
-        onSaveProgram={async (pId, newProg) => {
-          const current = dataCtx.programs || [];
-          const updated = current.map((p) => (p.id === pId ? newProg : p));
-          await dataCtx.updateData('programs', updated);
-        }}
+        onSavePrograms={nextPrograms => dataCtx.updateData('programs', nextPrograms, { optimistic: false })}
       />
     );
   }

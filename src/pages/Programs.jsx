@@ -88,14 +88,16 @@ function DivisionContent({ division, titleId }) {
                 <h3 id={titleId}>{division.name}</h3>
             </div>
             <p className="rk-division-summary">{division.summary}</p>
-            <ul className="rk-division-list">
-                {division.programs.map((program) => (
-                    <li key={program}>
-                        <CheckCircle2 size={17} aria-hidden="true" />
-                        <span>{program}</span>
-                    </li>
-                ))}
-            </ul>
+            {division.programs.length > 0 && (
+                <ul className="rk-division-list">
+                    {division.programs.map((program, index) => (
+                        <li key={index}>
+                            <CheckCircle2 size={17} aria-hidden="true" />
+                            <span>{program}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }
@@ -287,22 +289,21 @@ function DivisionPrograms({ divisions }) {
 
 
 export default function Programs({ cms }) {
+    const savedDivisions = Array.isArray(cms?.homePrograms) ? cms.homePrograms : [];
     const divisions = DEFAULT_DIVISIONS.map((def, idx) => {
-        const cmsDiv = Array.isArray(cms?.homePrograms)
-            ? cms.homePrograms.find(
-                  (d) =>
-                      (d.division || '').toLowerCase().includes(def.code.toLowerCase()) ||
-                      (d.title || '').toLowerCase().includes(def.code.toLowerCase()) ||
-                      (d.name || '').toLowerCase().includes(def.code.toLowerCase())
-              ) || cms.homePrograms[idx]
-            : null;
+        const divisionCode = def.code.toLowerCase();
+        const cmsDiv = savedDivisions.find(d => String(d?.division ?? '').trim().toLowerCase() === divisionCode)
+            || savedDivisions.find(d => [d?.division, d?.title, d?.name].some(
+                label => typeof label === 'string' && label.toLowerCase().includes(divisionCode)
+            ))
+            || savedDivisions[idx];
         return {
             ...def,
             name: cmsDiv?.title || cmsDiv?.name || def.name,
             summary: cmsDiv?.description || def.summary,
             programs:
-                Array.isArray(cmsDiv?.details) && cmsDiv.details.length > 0
-                    ? cmsDiv.details
+                Array.isArray(cmsDiv?.details)
+                    ? cmsDiv.details.filter(item => typeof item === 'string' && item.trim())
                     : def.programs,
         };
     });

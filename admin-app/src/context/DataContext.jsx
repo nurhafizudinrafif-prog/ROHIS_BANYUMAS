@@ -42,13 +42,16 @@ export function DataProvider({ children }) {
 
   useEffect(() => { loadAllData(); }, [loadAllData]);
 
-  const updateData = useCallback(async (key, value) => {
-    // 1. Instant Optimistic UI update (0ms perceived latency)
-    setData(prev => ({ ...prev, [key]: value }));
-    setLastSync(new Date());
+  const updateData = useCallback(async (key, value, { optimistic = true } = {}) => {
+    const applyUpdate = () => {
+      setData(prev => ({ ...prev, [key]: value }));
+      setLastSync(new Date());
+    };
+    if (optimistic) applyUpdate();
     setSaving(true);
     try {
       const result = await saveData(`rokaba:${key}`, value);
+      if (!optimistic && result.success && result.source !== 'local') applyUpdate();
       return result;
     } finally {
       setSaving(false);
