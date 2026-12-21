@@ -376,27 +376,16 @@ export default function AdminHomeCMS({
                 />
               </div>
 
-              <div className="form-grid-2-soft">
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Teks tombol</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={formData.hero?.btnPrimaryText || ''}
-                    onChange={(e) => updateHero('btnPrimaryText', e.target.value)}
-                    placeholder="Mengenal ROKABA"
-                  />
-                </div>
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Tautan tombol</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={formData.hero?.btnPrimaryLink || ''}
-                    onChange={(e) => updateHero('btnPrimaryLink', e.target.value)}
-                    placeholder="/tentang"
-                  />
-                </div>
+              <div className="form-group-soft">
+                <label className="form-label-soft" htmlFor="admin-hero-button-text">Teks tombol</label>
+                <input
+                  id="admin-hero-button-text"
+                  type="text"
+                  className="form-input-soft"
+                  value={formData.hero?.btnPrimaryText || ''}
+                  onChange={(e) => updateHero('btnPrimaryText', e.target.value)}
+                  placeholder="Mengenal ROKABA"
+                />
               </div>
 
               <ImageUploadField
@@ -777,7 +766,7 @@ export default function AdminHomeCMS({
                   Ajakan bergabung
                 </h2>
                 <p className="text-secondary" style={{ fontSize: '0.85rem', marginTop: '0.2rem' }}>
-                  Atur teks dan tautan ajakan untuk bergabung di beranda.
+                  Atur judul, deskripsi, dan teks tombol ajakan bergabung.
                 </p>
               </div>
 
@@ -805,8 +794,9 @@ export default function AdminHomeCMS({
 
               <div className="form-grid-2-soft">
                 <div className="form-group-soft">
-                  <label className="form-label-soft">Teks tombol utama</label>
+                  <label className="form-label-soft" htmlFor="admin-closing-primary-text">Teks tombol utama</label>
                   <input
+                    id="admin-closing-primary-text"
                     type="text"
                     className="form-input-soft"
                     value={formData.closing?.btnPrimaryText || ''}
@@ -815,36 +805,14 @@ export default function AdminHomeCMS({
                   />
                 </div>
                 <div className="form-group-soft">
-                  <label className="form-label-soft">Tautan utama</label>
+                  <label className="form-label-soft" htmlFor="admin-closing-secondary-text">Teks tombol kedua</label>
                   <input
-                    type="text"
-                    className="form-input-soft"
-                    value={formData.closing?.btnPrimaryLink || ''}
-                    onChange={(e) => updateClosing('btnPrimaryLink', e.target.value)}
-                    placeholder="https://"
-                  />
-                </div>
-              </div>
-
-              <div className="form-grid-2-soft">
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Teks tombol kedua</label>
-                  <input
+                    id="admin-closing-secondary-text"
                     type="text"
                     className="form-input-soft"
                     value={formData.closing?.btnSecondaryText || ''}
                     onChange={(e) => updateClosing('btnSecondaryText', e.target.value)}
                     placeholder="Contoh: Pelajari Lebih Lanjut"
-                  />
-                </div>
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Tautan kedua</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={formData.closing?.btnSecondaryLink || ''}
-                    onChange={(e) => updateClosing('btnSecondaryLink', e.target.value)}
-                    placeholder="https://"
                   />
                 </div>
               </div>
