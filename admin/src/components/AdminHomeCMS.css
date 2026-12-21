@@ -215,6 +215,76 @@
   overflow-wrap: anywhere;
 }
 
+.admin-stats-table {
+  overflow-x: auto;
+}
+
+.admin-stats-table .data-table-soft {
+  min-width: 650px;
+}
+
+.admin-stats-delete {
+  min-width: 78px;
+  min-height: 44px;
+  white-space: nowrap;
+  color: var(--status-red);
+}
+
+.admin-stats-delete svg {
+  flex-shrink: 0;
+}
+
+.admin-stats-mobile {
+  display: none;
+}
+
+@media (max-width: 740px) {
+  .admin-stats-table {
+    display: none;
+  }
+
+  .admin-stats-mobile {
+    display: grid;
+    gap: 12px;
+  }
+
+  .admin-stats-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    background: var(--surface-bg);
+  }
+
+  .admin-stats-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: var(--pine-dark);
+  }
+
+  .admin-stats-card-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .admin-stats-card-fields .form-group-soft {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .admin-stats-card-label {
+    grid-column: 1 / -1;
+  }
+
+  .admin-stats-card-fields input {
+    width: 100%;
+  }
+}
+
 @media (max-width: 900px) {
   .admin-editor-split {
     grid-template-columns: 1fr;

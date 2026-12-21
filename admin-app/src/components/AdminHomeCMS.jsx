@@ -711,7 +711,7 @@ export default function AdminHomeCMS({
             </button>
           </div>
 
-          <div className="admin-desktop-table data-table-container-soft">
+          <div className="admin-stats-table data-table-container-soft">
             <table className="data-table-soft">
               <thead>
                 <tr>
@@ -761,7 +761,7 @@ export default function AdminHomeCMS({
                     <td style={{ textAlign: 'right' }}>
                       <button
                         type="button"
-                        className="btn btn-secondary-soft"
+                        className="btn btn-secondary-soft admin-stats-delete"
                         style={{ color: '#EF4444', padding: '0.35rem 0.65rem' }}
                         onClick={() => handleDeleteStat(sIdx)}
                         title="Hapus baris statistik"
@@ -773,6 +773,59 @@ export default function AdminHomeCMS({
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="admin-stats-mobile">
+            {(formData.stats || []).map((stat, sIdx) => (
+              <div className="admin-stats-card" key={sIdx}>
+                <div className="admin-stats-card-heading">
+                  <strong>Statistik {sIdx + 1}</strong>
+                  <button
+                    type="button"
+                    className="btn btn-secondary-soft admin-stats-delete"
+                    onClick={() => handleDeleteStat(sIdx)}
+                    aria-label={`Hapus statistik ${sIdx + 1}`}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+                <div className="admin-stats-card-fields">
+                  <div className="form-group-soft">
+                    <label className="form-label-soft" htmlFor={`stat-value-${sIdx}`}>Nilai</label>
+                    <input
+                      id={`stat-value-${sIdx}`}
+                      type="number"
+                      className="form-input-soft"
+                      value={stat.value ?? ''}
+                      onChange={e => updateStat(sIdx, 'value', Number(e.target.value))}
+                      placeholder="Jumlah"
+                    />
+                  </div>
+                  <div className="form-group-soft">
+                    <label className="form-label-soft" htmlFor={`stat-suffix-${sIdx}`}>Sufiks</label>
+                    <input
+                      id={`stat-suffix-${sIdx}`}
+                      type="text"
+                      className="form-input-soft"
+                      value={stat.suffix || ''}
+                      onChange={e => updateStat(sIdx, 'suffix', e.target.value)}
+                      placeholder="Contoh: +"
+                    />
+                  </div>
+                  <div className="form-group-soft admin-stats-card-label">
+                    <label className="form-label-soft" htmlFor={`stat-label-${sIdx}`}>Label</label>
+                    <input
+                      id={`stat-label-${sIdx}`}
+                      type="text"
+                      className="form-input-soft"
+                      value={stat.label || ''}
+                      onChange={e => updateStat(sIdx, 'label', e.target.value)}
+                      placeholder="Label statistik"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
