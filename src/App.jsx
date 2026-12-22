@@ -43,41 +43,104 @@ function PageContent({ children }) {
     return () => animation?.cancel();
   }, [pathname, hash, navigationType]);
 
-  // Bidirectional scroll-reveal fallback for browsers without native CSS view-timeline.
+  // Staggered one-by-one reveal for individual elements (both scroll down & scroll up).
   useEffect(() => {
-    if (
-      !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ||
-      CSS.supports('(animation-timeline: view()) and (animation-range: entry)')
-    ) {
+    if (!window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
       return;
     }
 
-    const targets = page.current?.querySelectorAll(
-      '.rk-welcome-letter, .rk-home-profile, .rk-home-explore, .rk-showcase, ' +
-      '.rk-mini-value-card, .rk-visi-card-v3, .rk-misi-card-v3, ' +
-      '.rk-page > section:not(:first-child)'
-    );
-    if (!targets?.length) return;
+    const root = page.current;
+    if (!root) return;
+
+    const selectors = [
+      '.rk-welcome-heading',
+      '.rk-welcome-people',
+      '.rk-welcome-pane',
+      '.rk-home-profile .rk-section-title',
+      '.rk-profile-photo',
+      '.rk-about-preview-copy .rk-lead-text',
+      '.rk-about-preview-copy .rk-body-text',
+      '.rk-mini-value-card',
+      '.rk-profile-actions',
+      '.rk-showcase-header',
+      '.rk-carousel-stage',
+      '.rk-home-explore-header',
+      '.rk-home-explore-carousel',
+      '.rk-visi-card-v3',
+      '.rk-misi-card-v3',
+      '.rk-division-heading',
+      '.rk-division-toggle',
+      '.rk-division-panel',
+      '.rk-member-header',
+      '.rk-member-card',
+      '.rk-school-card-v3',
+      '.rk-gallery-tile',
+      '.rk-article-card-v3',
+      '.rk-agenda-row',
+      '.rk-agenda-detail-card',
+      '.rk-contact-info-card',
+      '.rk-contact-form-card',
+    ].join(', ');
+
+    const targets = Array.from(root.querySelectorAll(selectors));
+    if (!targets.length) return;
+
+    const observed = new Set();
+    let batchQueue = [];
+    let batchTimer = null;
+
+    const flushBatch = () => {
+      batchQueue
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        .forEach((entry, idx) => {
+          const delay = Math.min(idx * 75, 450);
+          entry.target.style.setProperty('--rk-reveal-delay', `${delay}ms`);
+          entry.target.dataset.rkReveal = 'in';
+        });
+      batchQueue = [];
+      batchTimer = null;
+    };
 
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.dataset.rkReveal = 'in';
+            batchQueue.push(entry);
           } else {
-            entry.target.dataset.rkReveal = entry.boundingClientRect.top < 0 ? 'out-top' : 'out';
+            // Only reset after the element fully leaves the viewport (no half-transparent reading).
+            entry.target.style.setProperty('--rk-reveal-delay', '0ms');
+            entry.target.dataset.rkReveal = 'out';
           }
         }
+        if (batchQueue.length > 0 && !batchTimer) {
+          batchTimer = requestAnimationFrame(flushBatch);
+        }
       },
-      { threshold: [0, 0.08, 0.2], rootMargin: '0px 0px -6% 0px' }
+      { threshold: 0.06, rootMargin: '0px 0px -2% 0px' }
     );
 
+    const vh = window.innerHeight || 800;
     targets.forEach((el) => {
-      el.dataset.rkReveal = 'out';
+      if (observed.has(el)) return;
+      observed.add(el);
+      const rect = el.getBoundingClientRect();
+      // Keep items already visible on initial load crisp immediately.
+      if (rect.top < vh * 0.95 && rect.bottom > 0) {
+        el.dataset.rkReveal = 'in';
+      } else {
+        el.dataset.rkReveal = 'out';
+      }
       observer.observe(el);
     });
 
-    return () => observer.disconnect();
+    return () => {
+      if (batchTimer) cancelAnimationFrame(batchTimer);
+      observer.disconnect();
+      targets.forEach((el) => {
+        el.style.removeProperty('--rk-reveal-delay');
+        delete el.dataset.rkReveal;
+      });
+    };
   }, [pathname]);
 
   return <main id="main-content" ref={page} className="rk-page-content">{children}</main>;
