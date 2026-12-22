@@ -255,17 +255,6 @@ export default function Home() {
 
     const eventsList = Array.isArray(cms?.events) ? cms.events : [];
 
-    const ctaData = {
-        title: cms?.homeCta?.title || 'Mari tumbuh dan bergerak bersama.',
-        description:
-            cms?.homeCta?.description ||
-            'Terbuka untuk kolaborasi antar-ROHIS sekolah, kunjungan belajar, dan komunikasi kegiatan pelajar di Kabupaten Banyumas.',
-        primaryText: cms?.homeCta?.primaryText || 'Hubungi sekretariat',
-        primaryLink: cms?.homeCta?.primaryLink || '/contact',
-        secondaryText: cms?.homeCta?.secondaryText || 'Lihat ROHIS sekolah',
-        secondaryLink: cms?.homeCta?.secondaryLink || '/schools',
-    };
-
     function changeLeader(index) {
         if (index === activeLeaderIdx) return;
         const portrait = leaderPortrait.current;
@@ -488,28 +477,6 @@ export default function Home() {
             />
 
             <ExploreLinks />
-
-            {/* 7. PENUTUP / AJAKAN KOLABORASI */}
-            <section className="rk-section">
-                <div className="rk-container">
-                    <SoftCard className="rk-cta-card">
-                        <div style={{ maxWidth: 620 }}>
-                            <Eyebrow>Kolaborasi & Silaturahmi</Eyebrow>
-                            <h2>{ctaData.title}</h2>
-                            <p>{ctaData.description}</p>
-                        </div>
-                        <div className="rk-cta-actions">
-                            <PrimaryButton to={ctaData.primaryLink}>
-                                <span>{ctaData.primaryText}</span>
-                                <ArrowRight size={16} />
-                            </PrimaryButton>
-                            <SecondaryButton to={ctaData.secondaryLink}>
-                                <span>{ctaData.secondaryText}</span>
-                            </SecondaryButton>
-                        </div>
-                    </SoftCard>
-                </div>
-            </section>
         </div>
     );
 }

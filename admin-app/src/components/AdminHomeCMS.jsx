@@ -276,7 +276,6 @@ export default function AdminHomeCMS({
     { id: 'about', label: 'Tentang Kami', short: 'Tentang kami' },
     { id: 'programs', label: 'Divisi & Program', short: 'Divisi & program' },
     { id: 'stats', label: 'Statistik', short: 'Statistik' },
-    { id: 'closing', label: 'Ajakan Bergabung', short: 'Ajakan bergabung' },
     { id: 'sections', label: 'Judul Bagian', short: 'Judul bagian' },
   ];
 
@@ -831,69 +830,6 @@ export default function AdminHomeCMS({
       )}
 
           {/* ═══════════════════════════════════════════════════════════════
-              SUB-TAB 7: AJAKAN BERGABUNG (Image 06 panel 3)
-              ═══════════════════════════════════════════════════════════════ */}
-          {activeSubTab === 'closing' && (
-            <div className="admin-soft-card">
-              <div style={{ marginBottom: '1.25rem' }}>
-                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
-                  Ajakan bergabung
-                </h2>
-                <p className="text-secondary" style={{ fontSize: '0.85rem', marginTop: '0.2rem' }}>
-                  Atur judul, deskripsi, dan teks tombol ajakan bergabung.
-                </p>
-              </div>
-
-              <div className="form-group-soft">
-                <label className="form-label-soft">Judul</label>
-                <input
-                  type="text"
-                  className="form-input-soft"
-                  value={formData.closing?.headline || ''}
-                  onChange={(e) => updateClosing('headline', e.target.value)}
-                  placeholder="Judul ajakan bergabung"
-                />
-              </div>
-
-              <div className="form-group-soft">
-                <label className="form-label-soft">Deskripsi</label>
-                <textarea
-                  rows={3}
-                  className="form-textarea-soft"
-                  value={formData.closing?.lead || ''}
-                  onChange={(e) => updateClosing('lead', e.target.value)}
-                  placeholder="Deskripsi singkat ajakan bergabung."
-                />
-              </div>
-
-              <div className="form-grid-2-soft">
-                <div className="form-group-soft">
-                  <label className="form-label-soft" htmlFor="admin-closing-primary-text">Teks tombol utama</label>
-                  <input
-                    id="admin-closing-primary-text"
-                    type="text"
-                    className="form-input-soft"
-                    value={formData.closing?.btnPrimaryText || ''}
-                    onChange={(e) => updateClosing('btnPrimaryText', e.target.value)}
-                    placeholder="Contoh: Gabung Sekarang"
-                  />
-                </div>
-                <div className="form-group-soft">
-                  <label className="form-label-soft" htmlFor="admin-closing-secondary-text">Teks tombol kedua</label>
-                  <input
-                    id="admin-closing-secondary-text"
-                    type="text"
-                    className="form-input-soft"
-                    value={formData.closing?.btnSecondaryText || ''}
-                    onChange={(e) => updateClosing('btnSecondaryText', e.target.value)}
-                    placeholder="Contoh: Pelajari Lebih Lanjut"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ═══════════════════════════════════════════════════════════════
               SUB-TAB 8: JUDUL DAN DESKRIPSI BAGIAN (Image 06 panel 4)
               ═══════════════════════════════════════════════════════════════ */}
           {activeSubTab === 'sections' && (
@@ -1142,17 +1078,6 @@ export default function AdminHomeCMS({
                   </div>
                 ))}
               </div>
-            </div>
-          )}
-
-          {activeSubTab === 'closing' && (
-            <div className="admin-preview-surface">
-              <span className="admin-preview-kicker">Banner Penutup</span>
-              <h3>{formData.closing?.headline || 'Ayo bergabung bersama ROKABA'}</h3>
-              <p>{formData.closing?.lead || 'Menjadi bagian dari gerakan kebaikan pelajar Muslim di Banyumas.'}</p>
-              <span className="admin-preview-button">
-                {formData.closing?.btnPrimaryText || 'Gabung Sekarang'}
-              </span>
             </div>
           )}
 
