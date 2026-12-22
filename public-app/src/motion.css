@@ -312,10 +312,10 @@
 
   .rk-site [data-rk-reveal="out"] {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.93);
+    transform: translate3d(0, 16px, 0) scale(0.92);
     transition:
-      opacity 300ms cubic-bezier(.4, 0, .6, 1),
-      transform 340ms cubic-bezier(.4, 0, .6, 1);
+      opacity 420ms cubic-bezier(.4, 0, .6, 1),
+      transform 480ms cubic-bezier(.4, 0, .6, 1);
     transition-delay: 0ms;
   }
 }

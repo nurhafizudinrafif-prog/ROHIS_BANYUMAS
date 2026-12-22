@@ -116,7 +116,7 @@ function PageContent({ children }) {
           batchTimer = requestAnimationFrame(flushBatch);
         }
       },
-      { threshold: 0.06, rootMargin: '0px 0px -2% 0px' }
+      { threshold: 0.05, rootMargin: '-9% 0px -9% 0px' }
     );
 
     const vh = window.innerHeight || 800;
