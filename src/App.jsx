@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { DataProvider } from './context/DataContext';
 import Navbar from './components/layout/Navbar';
@@ -42,6 +42,43 @@ function PageContent({ children }) {
     });
     return () => animation?.cancel();
   }, [pathname, hash, navigationType]);
+
+  // Bidirectional scroll-reveal fallback for browsers without native CSS view-timeline.
+  useEffect(() => {
+    if (
+      !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ||
+      CSS.supports('(animation-timeline: view()) and (animation-range: entry)')
+    ) {
+      return;
+    }
+
+    const targets = page.current?.querySelectorAll(
+      '.rk-welcome-letter, .rk-home-profile, .rk-home-explore, .rk-showcase, ' +
+      '.rk-mini-value-card, .rk-visi-card-v3, .rk-misi-card-v3, ' +
+      '.rk-page > section:not(:first-child)'
+    );
+    if (!targets?.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.dataset.rkReveal = 'in';
+          } else {
+            entry.target.dataset.rkReveal = entry.boundingClientRect.top < 0 ? 'out-top' : 'out';
+          }
+        }
+      },
+      { threshold: [0, 0.08, 0.2], rootMargin: '0px 0px -6% 0px' }
+    );
+
+    targets.forEach((el) => {
+      el.dataset.rkReveal = 'out';
+      observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [pathname]);
 
   return <main id="main-content" ref={page} className="rk-page-content">{children}</main>;
 }
