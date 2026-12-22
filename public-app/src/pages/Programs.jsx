@@ -91,7 +91,7 @@ function DivisionContent({ division, titleId }) {
             {division.programs.length > 0 && (
                 <ul className="rk-division-list">
                     {division.programs.map((program, index) => (
-                        <li key={index}>
+                        <li key={index} style={{ '--item-idx': index }}>
                             <CheckCircle2 size={17} aria-hidden="true" />
                             <span>{program}</span>
                         </li>
@@ -280,7 +280,7 @@ function DivisionPrograms({ divisions }) {
                 </button>
             ))}
             <div id={panelId} className="rk-division-panel" aria-live={isMobile ? undefined : 'polite'}>
-                <DivisionContent division={selected} />
+                <DivisionContent key={selected.id} division={selected} />
             </div>
             {isMobile && trigger && <DivisionDialog division={selected} trigger={trigger} onDismiss={() => setTrigger(null)} />}
         </div>

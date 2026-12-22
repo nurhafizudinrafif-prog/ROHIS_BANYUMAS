@@ -318,4 +318,51 @@
       transform 480ms cubic-bezier(.4, 0, .6, 1);
     transition-delay: 0ms;
   }
+
+  /* Smooth pop-up switching for Program Kerja 5 Divisi Utama. */
+  .rk-site .rk-division-panel .rk-division-detail {
+    transform-origin: center center;
+    animation: rk-division-popup 460ms cubic-bezier(.22, 1.12, .32, 1) both;
+  }
+
+  .rk-site .rk-division-panel .rk-division-list > li {
+    transform-origin: left center;
+    animation: rk-division-item-popup 420ms cubic-bezier(.22, 1.1, .32, 1) both;
+    animation-delay: calc(60ms + var(--item-idx, 0) * 48ms);
+  }
+
+  .rk-site .rk-division-toggle {
+    transition: scale 160ms var(--rk-motion-ease), transform 260ms var(--rk-motion-ease),
+      box-shadow 260ms var(--rk-motion-ease), background-color 220ms ease;
+  }
+
+  .rk-site .rk-division-toggle:active {
+    scale: 0.975;
+  }
+
+  .rk-site .rk-division-toggle[data-selected="true"] {
+    animation: rk-motion-choice 320ms var(--rk-motion-ease);
+  }
+
+  @keyframes rk-division-popup {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
+
+  @keyframes rk-division-item-popup {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+  }
 }
