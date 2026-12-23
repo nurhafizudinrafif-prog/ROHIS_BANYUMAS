@@ -365,21 +365,21 @@
     }
   }
 
-  /* Mobile ultra-smooth compositor-only transitions (no shadow/blur animation repaints). */
+  /* Mobile smooth compositor-only transitions keeping the pop-up bounce feel. */
   @media (max-width: 900px), (pointer: coarse) {
     .rk-site [data-rk-reveal] {
-      transform: translate3d(0, 14px, 0) scale(0.96);
+      transform: translate3d(0, 18px, 0) scale(0.925);
       transition:
-        opacity 360ms cubic-bezier(.22, 1, .36, 1),
-        transform 440ms cubic-bezier(.22, 1, .36, 1);
+        opacity 460ms cubic-bezier(.22, 1, .36, 1),
+        transform 580ms cubic-bezier(.22, 1.08, .32, 1);
       transition-delay: var(--rk-reveal-delay, 0ms);
     }
 
     .rk-site [data-rk-reveal="out"] {
-      transform: translate3d(0, 10px, 0) scale(0.965);
+      transform: translate3d(0, 16px, 0) scale(0.925);
       transition:
-        opacity 260ms cubic-bezier(.4, 0, .6, 1),
-        transform 300ms cubic-bezier(.4, 0, .6, 1);
+        opacity 380ms cubic-bezier(.4, 0, .6, 1),
+        transform 420ms cubic-bezier(.4, 0, .6, 1);
       transition-delay: 0ms;
     }
 
