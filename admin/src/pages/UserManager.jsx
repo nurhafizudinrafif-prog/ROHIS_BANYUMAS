@@ -148,7 +148,7 @@ export default function UserManager() {
               <th style={{ width: '25%' }}>Username</th>
               <th style={{ width: '20%' }}>Peran</th>
               <th>Sekolah</th>
-              <th style={{ width: 90, textAlign: 'right' }}>Aksi</th>
+              <th style={{ width: 136, textAlign: 'right', whiteSpace: 'nowrap' }}>Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -182,14 +182,23 @@ export default function UserManager() {
                   </td>
 
                   {/* Aksi */}
-                  <td style={{ textAlign: 'right' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap', overflowWrap: 'normal' }}>
                     <button
                       type="button"
                       className="btn btn-secondary-soft btn-sm"
                       onClick={() => handleOpenEdit(u)}
-                      style={{ gap: '0.35rem', padding: '0.35rem 0.75rem' }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.4rem',
+                        padding: '0.45rem 1rem',
+                        whiteSpace: 'nowrap',
+                        overflowWrap: 'normal',
+                      }}
                     >
-                      <Edit3 size={13} /> Edit
+                      <Edit3 size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
+                      <span>Edit</span>
                     </button>
                   </td>
                 </tr>
@@ -212,24 +221,34 @@ export default function UserManager() {
         {filteredUsers.map((u) => {
           const school = schools.find((s) => s.id === u.schoolId);
           return (
-            <div key={u.id} className="admin-mobile-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: '0.95rem', color: 'var(--pine-dark)' }}>{u.username}</strong>
-                <span className="badge badge-outline" style={{ fontSize: '0.72rem' }}>
+            <div key={u.id} className="admin-mobile-card" style={{ display: 'grid', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <strong style={{ fontSize: '0.95rem', color: 'var(--pine-dark)', minWidth: 0, overflowWrap: 'anywhere' }}>{u.username}</strong>
+                <span className="badge badge-outline" style={{ fontSize: '0.72rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   {u.role}
                 </span>
               </div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                 Sekolah: <strong>{school ? school.name : u.role === 'superadmin' ? 'ROHIS Kabupaten Banyumas' : '—'}</strong>
               </div>
-              <div className="admin-mobile-card-actions">
+              <div className="admin-mobile-card-actions" style={{ display: 'flex', paddingTop: '0.35rem', borderTop: '1px solid var(--border-subtle)' }}>
                 <button
                   type="button"
                   className="btn btn-secondary-soft btn-sm"
                   onClick={() => handleOpenEdit(u)}
-                  style={{ flex: 1, justifyContent: 'center' }}
+                  style={{
+                    flex: 1,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.45rem',
+                    minHeight: 40,
+                    padding: '0.5rem 1rem',
+                    whiteSpace: 'nowrap',
+                  }}
                 >
-                  <Edit3 size={14} /> Edit
+                  <Edit3 size={14} style={{ flexShrink: 0 }} aria-hidden="true" />
+                  <span>Edit</span>
                 </button>
               </div>
             </div>
