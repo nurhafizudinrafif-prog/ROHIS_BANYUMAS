@@ -1320,6 +1320,7 @@
   max-height: calc(100% - 38px);
   z-index: 1;
   opacity: 1;
+  touch-action: pan-y;
   transform: translate3d(calc(-50% + var(--explore-position) * var(--explore-card-step) + var(--explore-drag, 0px)), -50%, 0) scale(var(--explore-card-scale));
   transform-origin: center center;
   transition: transform 530ms cubic-bezier(.22,.8,.25,1), opacity 360ms ease, visibility 0s;
@@ -1365,6 +1366,8 @@
   backdrop-filter: blur(15px) saturate(125%);
   color: var(--rk-ink);
   text-decoration: none;
+  touch-action: pan-y;
+  -webkit-user-drag: none;
   transition: box-shadow 400ms ease, background-color 300ms ease, padding 480ms cubic-bezier(.22,.8,.25,1);
 }
 
@@ -1583,4 +1586,48 @@
 @media (prefers-reduced-motion: reduce) {
   .rk-home-explore-card, .rk-home-explore-link, .rk-home-explore-arrow,
   .rk-home-explore-dots button, .rk-home-explore-dots button span { transition: none; }
+}
+
+/* Mobile & touch GPU optimization: keep crisp glass look without heavy SVG refraction & stacked blurs. */
+@media (max-width: 900px), (pointer: coarse) {
+  .rk-site .rk-navbar,
+  .rk-site .rk-navbar::before,
+  .rk-site .rk-navbar::after,
+  .rk-site .rk-glass-nav,
+  .rk-site .rk-glass-nav::after,
+  .rk-site .rk-carousel-card,
+  .rk-site .rk-carousel-card::after,
+  .rk-site .rk-home-explore-link,
+  .rk-site .rk-home-explore-arrow,
+  .rk-site .rk-flow-glass,
+  .rk-site .rk-members-toolbar,
+  .rk-site .rk-caption-lens,
+  .rk-site .rk-glass-caption {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+  }
+
+  .rk-site .rk-navbar {
+    background: linear-gradient(135deg, rgba(252, 251, 246, 0.94), rgba(235, 241, 228, 0.90)) !important;
+  }
+
+  .rk-site .rk-home-explore-link {
+    background:
+      radial-gradient(ellipse at 88% 92%, rgba(149, 187, 149, 0.24), transparent 62%),
+      linear-gradient(150deg, rgba(255, 255, 255, 0.92) 0%, rgba(246, 248, 236, 0.86) 50%, rgba(231, 239, 223, 0.88) 100%);
+  }
+
+  .rk-site .rk-home-explore-arrow {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(230, 239, 225, 0.92));
+  }
+
+  .rk-site .rk-members-toolbar {
+    background: linear-gradient(125deg, rgba(255, 255, 255, 0.92), rgba(236, 242, 228, 0.90));
+  }
+
+  .rk-site .rk-ambient-foliage {
+    filter: none !important;
+    opacity: 0.10;
+  }
 }

@@ -48,42 +48,79 @@ function ExploreLinks() {
         return distance > count / 2 ? distance - count : distance;
     };
 
-    function beginSwipe(event) {
-        if (!event.isPrimary || event.button !== 0) return;
-        gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
+    function startDrag(stage, id, x, y, capture) {
+        gesture.current = { id, x, y, horizontal: false, capture };
+        stage.style.removeProperty('--explore-drag');
     }
 
-    function moveSwipe(event) {
+    function moveDrag(stage, id, x, y) {
         const start = gesture.current;
-        if (!start || start.id !== event.pointerId) return;
-        const dx = event.clientX - start.x;
-        const dy = event.clientY - start.y;
+        if (!start || start.id !== id) return;
+        const dx = x - start.x;
+        const dy = y - start.y;
         if (!start.horizontal) {
-            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+            if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
                 gesture.current = null;
                 return;
             }
-            if (Math.abs(dx) < 9 || Math.abs(dx) <= Math.abs(dy)) return;
+            if (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(dy)) return;
             start.horizontal = true;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            event.currentTarget.dataset.dragging = 'true';
+            if (start.capture) stage.setPointerCapture?.(id);
+            stage.dataset.dragging = 'true';
         }
-        const limit = Math.min(event.currentTarget.clientWidth * .26, 140);
-        event.currentTarget.style.setProperty('--explore-drag', `${Math.max(-limit, Math.min(limit, dx * .65))}px`);
+        const limit = Math.min(stage.clientWidth * 0.28, 150);
+        stage.style.setProperty('--explore-drag', `${Math.max(-limit, Math.min(limit, dx * 0.72))}px`);
     }
 
-    function endSwipe(event, cancelled = false) {
+    function endDrag(stage, id, x, cancelled = false) {
         const start = gesture.current;
-        if (!start || start.id !== event.pointerId) return;
+        if (!start || start.id !== id) return;
         gesture.current = null;
         if (start.horizontal) {
-            suppressClickUntil.current = performance.now() + 350;
-            const dx = event.clientX - start.x;
-            if (!cancelled && Math.abs(dx) >= 38) slide(dx < 0 ? 1 : -1);
+            suppressClickUntil.current = performance.now() + 400;
+            const dx = x - start.x;
+            if (!cancelled && Math.abs(dx) >= 28) slide(dx < 0 ? 1 : -1);
         }
-        delete event.currentTarget.dataset.dragging;
-        event.currentTarget.style.removeProperty('--explore-drag');
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+        delete stage.dataset.dragging;
+        stage.style.removeProperty('--explore-drag');
+        if (start.capture && stage.hasPointerCapture?.(id)) {
+            stage.releasePointerCapture(id);
+        }
+    }
+
+    // Native touch events avoid Android Chrome/WebView pointercancel drops mid-swipe.
+    function onTouchStart(event) {
+        if (event.touches.length !== 1) return;
+        const t = event.touches[0];
+        startDrag(event.currentTarget, t.identifier, t.clientX, t.clientY, false);
+    }
+
+    function onTouchMove(event) {
+        const t = Array.from(event.touches).find((item) => item.identifier === gesture.current?.id);
+        if (!t) return;
+        moveDrag(event.currentTarget, t.identifier, t.clientX, t.clientY);
+    }
+
+    function onTouchEnd(event, cancelled = false) {
+        const start = gesture.current;
+        if (!start) return;
+        const t = Array.from(event.changedTouches).find((item) => item.identifier === start.id);
+        endDrag(event.currentTarget, start.id, t ? t.clientX : start.x, cancelled);
+    }
+
+    function onPointerDown(event) {
+        if (event.pointerType === 'touch' || !event.isPrimary || event.button !== 0) return;
+        startDrag(event.currentTarget, event.pointerId, event.clientX, event.clientY, true);
+    }
+
+    function onPointerMove(event) {
+        if (event.pointerType === 'touch') return;
+        moveDrag(event.currentTarget, event.pointerId, event.clientX, event.clientY);
+    }
+
+    function onPointerUp(event, cancelled = false) {
+        if (event.pointerType === 'touch') return;
+        endDrag(event.currentTarget, event.pointerId, event.clientX, cancelled);
     }
 
     return (
@@ -95,9 +132,16 @@ function ExploreLinks() {
                 <button type="button" className="rk-home-explore-arrow rk-home-explore-arrow--prev" aria-label="Geser ke kiri" aria-controls="home-explore-links" onClick={() => slide(-1)}>
                     <ChevronLeft size={23} aria-hidden="true" />
                 </button>
-                <div className="rk-home-explore-stage" onPointerDown={beginSwipe} onPointerMove={moveSwipe}
-                    onPointerUp={endSwipe} onPointerCancel={(event) => endSwipe(event, true)}
-                    onLostPointerCapture={(event) => endSwipe(event, true)}
+                <div className="rk-home-explore-stage"
+                    onTouchStart={onTouchStart}
+                    onTouchMove={onTouchMove}
+                    onTouchEnd={(event) => onTouchEnd(event, false)}
+                    onTouchCancel={(event) => onTouchEnd(event, true)}
+                    onPointerDown={onPointerDown}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={(event) => onPointerUp(event, false)}
+                    onPointerCancel={(event) => onPointerUp(event, true)}
+                    onLostPointerCapture={(event) => onPointerUp(event, true)}
                     onDragStart={(event) => event.preventDefault()}
                     onClickCapture={(event) => {
                         if (performance.now() < suppressClickUntil.current) {
