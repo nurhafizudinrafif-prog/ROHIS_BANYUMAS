@@ -2,21 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
     Search,
-    BookOpen,
     Clock,
     User,
     ArrowRight,
     X,
-    Sparkles,
-    Compass,
-    Heart,
-    Award,
 } from 'lucide-react';
 import { resolvePhotoUrl } from '../services/cmsService';
 import { useData } from '../context/DataContext';
 import {
     Eyebrow,
-    GlassChip,
     PrimaryButton,
     SoftCard,
     formatIndonesianDate,
@@ -25,16 +19,8 @@ import {
 import { DEFAULT_ARTICLES } from '@shared/data/defaultArticles.js';
 export { DEFAULT_ARTICLES };
 
-const ARTICLE_CATEGORIES = [
-    { key: 'Semua', label: 'Semua', icon: Sparkles },
-    { key: 'Motivasi', label: 'Motivasi', icon: Award },
-    { key: 'Ibadah', label: 'Ibadah', icon: Heart },
-    { key: 'Kepemimpinan', label: 'Kepemimpinan', icon: Compass },
-];
-
 export default function Articles() {
     const { cms } = useData();
-    const [category, setCategory] = useState('Semua');
     const [query, setQuery] = useState('');
 
     const articles = useMemo(() => {
@@ -64,33 +50,17 @@ export default function Articles() {
         });
     }, [cms]);
 
-    const categories = useMemo(() => {
-        const known = new Set(ARTICLE_CATEGORIES.map((c) => c.key.toLowerCase()));
-        const extras = [];
-        articles.forEach((a) => {
-            const cat = (a.category || '').trim();
-            if (cat && !known.has(cat.toLowerCase())) {
-                known.add(cat.toLowerCase());
-                extras.push({ key: cat, label: cat, icon: BookOpen });
-            }
-        });
-        return [...ARTICLE_CATEGORIES, ...extras];
-    }, [articles]);
-
     const filteredArticles = useMemo(() => {
         const q = query.trim().toLowerCase();
         return articles.filter((a) => {
-            const matchCat =
-                category === 'Semua' ||
-                (a.category || '').toLowerCase() === category.toLowerCase();
             const matchQuery =
                 !q ||
                 a.title.toLowerCase().includes(q) ||
                 a.excerpt.toLowerCase().includes(q) ||
                 (a.author || '').toLowerCase().includes(q);
-            return matchCat && matchQuery;
+            return matchQuery;
         });
-    }, [articles, category, query]);
+    }, [articles, query]);
 
     const featured = filteredArticles[0];
     const rest = filteredArticles.slice(1);
@@ -110,34 +80,8 @@ export default function Articles() {
                         </div>
                     </div>
 
-                    {/* FILTER KATEGORI & PENCARIAN */}
+                    {/* PENCARIAN */}
                     <div className="rk-filter-bar">
-                        <div
-                            className="rk-filter-pills"
-                            role="tablist"
-                            aria-label="Kategori artikel dakwah"
-                        >
-                            {categories.map((cat) => {
-                                const IconComp = cat.icon;
-                                const active = category === cat.key;
-                                return (
-                                    <button
-                                        key={cat.key}
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={active}
-                                        className={`rk-filter-pill ${
-                                            active ? 'is-active' : ''
-                                        }`}
-                                        onClick={() => setCategory(cat.key)}
-                                    >
-                                        <IconComp size={14} />
-                                        <span>{cat.label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-
                         <div className="rk-search-box">
                             <Search size={17} />
                             <input
@@ -179,7 +123,6 @@ export default function Articles() {
 
                                 <div className="rk-article-featured-copy">
                                     <div className="rk-article-meta-row">
-                                        <GlassChip>{featured.category}</GlassChip>
                                         <span>
                                             <Clock size={14} />
                                             {featured.readTime}
@@ -233,7 +176,6 @@ export default function Articles() {
 
                                             <div className="rk-article-card-body-v3">
                                                 <div className="rk-article-meta-row">
-                                                    <GlassChip>{art.category}</GlassChip>
                                                     <span>{art.date}</span>
                                                 </div>
 
@@ -267,17 +209,13 @@ export default function Articles() {
                     ) : (
                         <SoftCard className="rk-empty-card" style={{ marginTop: 24 }}>
                             <p>
-                                Tidak ditemukan artikel untuk kategori{' '}
-                                <strong>{category}</strong> dan kata kunci{' '}
+                                Tidak ditemukan artikel untuk kata kunci{' '}
                                 <strong>“{query}”</strong>.
                             </p>
                             <button
                                 type="button"
                                 className="rk-btn-secondary"
-                                onClick={() => {
-                                    setCategory('Semua');
-                                    setQuery('');
-                                }}
+                                onClick={() => setQuery('')}
                             >
                                 Tampilkan semua artikel
                             </button>

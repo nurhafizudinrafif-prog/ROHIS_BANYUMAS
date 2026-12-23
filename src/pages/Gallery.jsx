@@ -7,12 +7,8 @@ import {
     Maximize2,
     Calendar,
     MapPin,
-    FolderOpen,
     Search,
     Sparkles,
-    BookOpen,
-    HeartHandshake,
-    Users,
     ChevronLeft,
     ChevronRight,
 } from 'lucide-react';
@@ -22,7 +18,6 @@ import { lockPageScroll } from '../hooks/lockPageScroll';
 import {
     Eyebrow,
     SmartImage,
-    GlassChip,
     SoftCard,
 } from '../components/ui/SoftUI';
 
@@ -79,34 +74,10 @@ const DEFAULT_GALLERY = [
     },
 ];
 
-const ALBUMS = [
-    {
-        title: 'Kajian & Pembinaan',
-        count: '12 dokumentasi',
-        category: 'Kajian',
-        desc: 'Halaqah pelajar, kajian lintas sekolah, dan mentoring adab.',
-    },
-    {
-        title: 'Musyawarah & Organisasi',
-        count: '9 dokumentasi',
-        category: 'Organisasi',
-        desc: 'Muskerda, rapat koordinasi BPH & divisi, serta temu pengurus.',
-    },
-    {
-        title: 'Kebersamaan & Sosial',
-        count: '15 dokumentasi',
-        category: 'Sosial',
-        desc: 'Rihlah ukhuwah, silaturahmi akbar, dan kepedulian pelajar.',
-    },
-];
-
 const FILTERS = [
     { key: 'Semua', label: 'Semua', icon: Sparkles },
     { key: 'Foto', label: 'Foto', icon: ImageIcon },
     { key: 'Video', label: 'Video', icon: Video },
-    { key: 'Kajian', label: 'Kajian', icon: BookOpen },
-    { key: 'Sosial', label: 'Sosial', icon: HeartHandshake },
-    { key: 'Organisasi', label: 'Organisasi', icon: Users },
 ];
 
 function isVideoUrl(url = '') {
@@ -203,44 +174,17 @@ export default function Gallery() {
         });
     }, [cms]);
 
-    const filters = useMemo(() => {
-        const knownKeys = new Set(FILTERS.map((f) => f.key.toLowerCase()));
-        const extras = [];
-        items.forEach((item) => {
-            const cat = (item.category || '').trim();
-            if (cat && !knownKeys.has(cat.toLowerCase())) {
-                knownKeys.add(cat.toLowerCase());
-                extras.push({ key: cat, label: cat, icon: FolderOpen });
-            }
-        });
-        return [...FILTERS, ...extras];
-    }, [items]);
-
-    const albums = useMemo(() => {
-        return ALBUMS.map((alb) => {
-            const count = items.filter(
-                (it) => (it.category || '').toLowerCase() === alb.category.toLowerCase()
-            ).length;
-            return {
-                ...alb,
-                count: `${count} dokumentasi`,
-            };
-        });
-    }, [items]);
-
     const filteredItems = useMemo(() => {
         const q = query.trim().toLowerCase();
         return items.filter((item) => {
             const matchFilter =
                 activeFilter === 'Semua' ||
                 (activeFilter === 'Foto' && item.hasPhoto) ||
-                (activeFilter === 'Video' && item.hasVideo) ||
-                item.category.toLowerCase() === activeFilter.toLowerCase();
+                (activeFilter === 'Video' && item.hasVideo);
             const matchQuery =
                 !q ||
                 item.title.toLowerCase().includes(q) ||
-                item.subtitle.toLowerCase().includes(q) ||
-                item.category.toLowerCase().includes(q);
+                item.subtitle.toLowerCase().includes(q);
             return matchFilter && matchQuery;
         });
     }, [items, activeFilter, query]);
@@ -365,7 +309,7 @@ export default function Gallery() {
                             role="tablist"
                             aria-label="Filter galeri"
                         >
-                            {filters.map((f) => {
+                            {FILTERS.map((f) => {
                                 const IconComp = f.icon;
                                 const active = activeFilter === f.key;
                                 return (
@@ -409,37 +353,35 @@ export default function Gallery() {
                     {/* Uniform photo cards keep captions outside the image. */}
                     {filteredItems.length > 0 ? (
                         <div className="rk-gallery-grid">
-                            {filteredItems.map((item, idx) => {
-                                const CategoryIcon = FILTERS.find((filter) => filter.key === item.category)?.icon || FolderOpen;
-                                return (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        className="rk-gallery-tile"
-                                        onClick={(event) => openPhoto(event, idx)}
-                                        aria-label={`Lihat dokumentasi ${item.title}`}
-                                    >
-                                        <span className="rk-gallery-media">
-                                            <SmartImage src={item.image} alt={item.title} eager={idx < 3} />
-                                            <span className="rk-gallery-zoom-badge" aria-hidden="true">
-                                                <Maximize2 size={15} />
-                                            </span>
+                            {filteredItems.map((item, idx) => (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    className="rk-gallery-tile"
+                                    onClick={(event) => openPhoto(event, idx)}
+                                    aria-label={`Lihat dokumentasi ${item.title}`}
+                                >
+                                    <span className="rk-gallery-media">
+                                        <SmartImage src={item.image} alt={item.title} eager={idx < 3} />
+                                        <span className="rk-gallery-zoom-badge" aria-hidden="true">
+                                            <Maximize2 size={15} />
                                         </span>
-                                        <span className="rk-gallery-caption">
-                                            <span className="rk-gallery-title">{item.title}</span>
+                                    </span>
+                                    <span className="rk-gallery-caption">
+                                        <span className="rk-gallery-title">{item.title}</span>
+                                        {item.date && (
                                             <span className="rk-gallery-meta">
-                                                <span><CategoryIcon size={15} aria-hidden="true" />{item.category}</span>
-                                                {item.date && <span><Calendar size={15} aria-hidden="true" />{item.date}</span>}
+                                                <span><Calendar size={15} aria-hidden="true" />{item.date}</span>
                                             </span>
-                                        </span>
-                                    </button>
-                                );
-                            })}
+                                        )}
+                                    </span>
+                                </button>
+                            ))}
                         </div>
                     ) : (
                         <SoftCard className="rk-empty-card" style={{ marginTop: 24 }}>
                             <p>
-                                Belum ada item dokumentasi pada kategori{' '}
+                                Belum ada dokumentasi yang cocok dengan filter{' '}
                                 <strong>{activeFilter}</strong>.
                             </p>
                             <button
@@ -454,46 +396,6 @@ export default function Gallery() {
                             </button>
                         </SoftCard>
                     )}
-                </div>
-            </section>
-
-            {/* ALBUM KEGIATAN (PAPAN 11-GALERI-PC) */}
-            <section className="rk-section">
-                <div className="rk-container">
-                    <div className="rk-section-head">
-                        <div>
-                            <h2
-                                className="rk-section-title"
-                                style={{ fontSize: '1.5rem' }}
-                            >
-                                Album kegiatan
-                            </h2>
-                        </div>
-                    </div>
-
-                    <div className="rk-albums-grid">
-                        {albums.map((album) => (
-                            <SoftCard
-                                key={album.title}
-                                className="rk-album-card rk-album-card--v3"
-                                onClick={() => setActiveFilter(album.category)}
-                                style={{ cursor: 'pointer' }}
-                            >
-                                <div className="rk-album-head">
-                                    <span className="rk-service-icon-badge">
-                                        <FolderOpen size={20} />
-                                    </span>
-                                    <div>
-                                        <h3>{album.title}</h3>
-                                        <small style={{ color: 'var(--rk-muted)' }}>
-                                            {album.count}
-                                        </small>
-                                    </div>
-                                </div>
-                                <p>{album.desc}</p>
-                            </SoftCard>
-                        ))}
-                    </div>
                 </div>
             </section>
 
@@ -533,9 +435,6 @@ export default function Gallery() {
                                     gap: 10,
                                 }}
                             >
-                                <GlassChip>
-                                    {activeLightboxItem.category}
-                                </GlassChip>
                                 <small style={{ color: 'var(--rk-muted)' }}>
                                     {lightboxIdx + 1} / {filteredItems.length}
                                 </small>

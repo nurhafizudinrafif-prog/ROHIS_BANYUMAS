@@ -22,7 +22,6 @@ import '@shared/styles/article-blocks.css';
 import {
     Eyebrow,
     FramedPhoto,
-    GlassChip,
     SoftCard,
     formatIndonesianDate,
 } from '../components/ui/SoftUI';
@@ -109,7 +108,6 @@ export default function ArticleDetail() {
                                 <ArrowLeft size={16} />
                                 <span>Artikel</span>
                             </Link>
-                            <GlassChip>{article.category}</GlassChip>
                         </div>
 
                         <h1 className="rk-detail-title" style={{ marginTop: 14 }}>
@@ -212,7 +210,6 @@ export default function ArticleDetail() {
                                         </Link>
                                         <div className="rk-article-card-body-v3">
                                             <div className="rk-article-meta-row">
-                                                <GlassChip>{art.category}</GlassChip>
                                                 <span>{art.readTime}</span>
                                             </div>
                                             <h3>

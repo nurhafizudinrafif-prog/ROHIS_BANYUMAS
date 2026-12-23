@@ -337,7 +337,7 @@ export default function GalleryManager() {
                   </span>
                 </div>
 
-                {/* Title and Category */}
+                {/* Title and Date */}
                 <h3 style={{
                   fontSize: '0.98rem',
                   fontWeight: 700,
@@ -347,22 +347,18 @@ export default function GalleryManager() {
                 }}>
                   {album.title || 'Dokumentasi kegiatan'}
                 </h3>
-                <div style={{
-                  fontSize: '0.78rem',
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  marginBottom: '0.75rem',
-                }}>
-                  <span>{album.category || 'Dokumentasi'}</span>
-                  {album.date && (
-                    <>
-                      <span>•</span>
-                      <span>{album.date}</span>
-                    </>
-                  )}
-                </div>
+                {album.date && (
+                  <div style={{
+                    fontSize: '0.78rem',
+                    color: 'var(--text-secondary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    marginBottom: '0.75rem',
+                  }}>
+                    <span>{album.date}</span>
+                  </div>
+                )}
               </div>
 
               {/* Action row with Edit button matching Image 02 */}
@@ -449,25 +445,6 @@ export default function GalleryManager() {
                       required
                     />
                   </div>
-                  <div className="form-group-soft">
-                    <label className="form-label-soft">Kategori</label>
-                    <select
-                      className="form-select-soft"
-                      value={albumForm.category}
-                      onChange={(e) => setAlbumForm({ ...albumForm, category: e.target.value })}
-                    >
-                      <option value="Dokumentasi">Dokumentasi</option>
-                      <option value="Kajian">Kajian</option>
-                      <option value="Pelatihan">Pelatihan</option>
-                      <option value="Sosial">Sosial</option>
-                      <option value="Organisasi">Organisasi</option>
-                      <option value="Lomba">Lomba</option>
-                      <option value="Workshop">Workshop</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="form-grid-2-soft">
                   <div className="form-group-soft">
                     <label className="form-label-soft">Tanggal Pelaksanaan</label>
                     <input

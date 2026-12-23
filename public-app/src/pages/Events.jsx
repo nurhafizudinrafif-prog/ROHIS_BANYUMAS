@@ -5,10 +5,6 @@ import {
     MapPin,
     Sparkles,
     ListFilter,
-    BookOpen,
-    Award,
-    HeartHandshake,
-    Users,
     User,
     ArrowRight,
     X,
@@ -25,7 +21,6 @@ import FeatureCarousel from '../components/FeatureCarousel';
 import {
     Eyebrow,
     FramedPhoto,
-    GlassChip,
     PrimaryButton,
     SoftCard,
     formatIndonesianDate,
@@ -100,14 +95,6 @@ export const DEFAULT_EVENTS = [
     },
 ];
 
-const EVENT_CATEGORIES = [
-    { key: 'Semua', label: 'Semua', icon: Sparkles },
-    { key: 'Kajian', label: 'Kajian', icon: BookOpen },
-    { key: 'Pelatihan', label: 'Pelatihan', icon: Award },
-    { key: 'Sosial', label: 'Sosial', icon: HeartHandshake },
-    { key: 'Organisasi', label: 'Organisasi', icon: Users },
-];
-
 function formatEventStatus(status) {
     const raw = String(status || '').trim().toLowerCase();
     if (raw === 'upcoming') return 'Mendatang';
@@ -136,14 +123,13 @@ function EventDetailContent({ event, eager = false }) {
             <FramedPhoto
                 src={event.image}
                 alt={event.title}
-                captionTitle={event.category}
+                captionTitle={event.title}
                 captionSub={event.location}
                 aspectRatio="16 / 9.5"
                 eager={eager}
             />
             <div className="rk-agenda-detail-body">
                 <div className="rk-agenda-row-badges">
-                    <GlassChip>{event.category}</GlassChip>
                     <span className="rk-agenda-status">{event.status}</span>
                 </div>
                 <h3>{event.title}</h3>
@@ -230,7 +216,6 @@ function EventDetailDialog({ event, onDismiss, opener }) {
 
 export default function Events() {
     const { events: cmsEvents } = useData();
-    const [category, setCategory] = useState('Semua');
     const [viewMode, setViewMode] = useState('all'); // 'all' | 'list'
     const [selectedEventId, setSelectedEventId] = useState(null);
     const [compact, setCompact] = useState(() => window.matchMedia(agendaCompactQuery).matches);
@@ -299,33 +284,13 @@ export default function Events() {
         return [...upcoming, ...completed];
     }, [cmsEvents]);
 
-    const eventCategories = useMemo(() => {
-        const known = new Set(EVENT_CATEGORIES.map((c) => c.key.toLowerCase()));
-        const extras = [];
-        events.forEach((evt) => {
-            const cat = (evt.category || '').trim();
-            if (cat && !known.has(cat.toLowerCase())) {
-                known.add(cat.toLowerCase());
-                extras.push({ key: cat, label: cat, icon: ListFilter });
-            }
-        });
-        return [...EVENT_CATEGORIES, ...extras];
-    }, [events]);
-
-    const filteredEvents = useMemo(() => {
-        return events.filter((evt) => {
-            if (category === 'Semua') return true;
-            return (evt.category || '').toLowerCase() === category.toLowerCase();
-        });
-    }, [events, category]);
-
     const activeDetailEvent = useMemo(() => {
         if (selectedEventId) {
-            const found = filteredEvents.find((e) => e.id === selectedEventId);
+            const found = events.find((e) => e.id === selectedEventId);
             if (found) return found;
         }
-        return filteredEvents[0] || events[0];
-    }, [filteredEvents, events, selectedEventId]);
+        return events[0];
+    }, [events, selectedEventId]);
 
     return (
         <section id="agenda" className="rk-page rk-agenda-section" data-scene="agenda" aria-labelledby="agenda-heading">
@@ -344,32 +309,6 @@ export default function Events() {
                     </div>
 
                     <div className="rk-filter-bar">
-                        <div
-                            className="rk-filter-pills"
-                            role="tablist"
-                            aria-label="Kategori agenda"
-                        >
-                            {eventCategories.map((cat) => {
-                                const IconComp = cat.icon;
-                                const active = category === cat.key;
-                                return (
-                                    <button
-                                        key={cat.key}
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={active}
-                                        className={`rk-filter-pill ${
-                                            active ? 'is-active' : ''
-                                        }`}
-                                        onClick={() => setCategory(cat.key)}
-                                    >
-                                        <IconComp size={14} />
-                                        <span>{cat.label}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-
                         <div
                             className="rk-view-toggle"
                             role="group"
@@ -408,7 +347,7 @@ export default function Events() {
                     eyebrow="Agenda Terdekat"
                     title="Sorotan kegiatan bersama"
                     description="Pilih kartu untuk melihat waktu, lokasi, dan rincian kegiatan."
-                    items={filteredEvents.length > 0 ? filteredEvents : events}
+                    items={events}
                     onSelect={compact ? openDetails : undefined}
                 />
             )}
@@ -427,7 +366,7 @@ export default function Events() {
                             </h2>
 
                             <div className="rk-agenda-list">
-                                {filteredEvents.map((evt) => {
+                                {events.map((evt) => {
                                     const isSelected =
                                         activeDetailEvent?.id === evt.id;
                                     return (
@@ -445,7 +384,6 @@ export default function Events() {
 
                                             <div className="rk-agenda-row-main">
                                                 <div className="rk-agenda-row-badges">
-                                                    <GlassChip>{evt.category}</GlassChip>
                                                     <span className="rk-agenda-status">
                                                         {evt.status}
                                                     </span>

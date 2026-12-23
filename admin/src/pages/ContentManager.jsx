@@ -34,12 +34,11 @@ const schemas = {
     fields: [
       { key: 'title', label: 'Judul', type: 'text', required: true, gridSpan: 1 },
       { key: 'slug', label: 'Slug', type: 'text', required: true, gridSpan: 1 },
-      { key: 'category', label: 'Kategori', type: 'select', options: ['Motivasi', 'Ibadah', 'Kepemimpinan', 'Dakwah', 'Akhlak', 'Edukasi'], gridSpan: 1 },
-      { key: 'author', label: 'Penulis', type: 'text', placeholder: 'Tim ROKABA', gridSpan: 1 },
+      { key: 'author', label: 'Penulis', type: 'text', placeholder: 'Tim ROKABA', gridSpan: 2 },
       { key: 'content', label: 'Isi artikel', type: 'textarea', rows: 8, gridSpan: 2 },
       { key: 'image', label: 'Foto artikel', type: 'image', gridSpan: 2 },
     ],
-    defaults: { id: '', title: '', slug: '', content: '', author: 'Tim ROKABA', category: 'Motivasi', image: '' },
+    defaults: { id: '', title: '', slug: '', content: '', author: 'Tim ROKABA', image: '' },
   },
   events: {
     label: 'Agenda',
@@ -49,16 +48,15 @@ const schemas = {
     searchPlaceholder: 'Cari agenda...',
     fields: [
       { key: 'title', label: 'Kegiatan / Judul', type: 'text', required: true, gridSpan: 2 },
-      { key: 'category', label: 'Kategori', type: 'select', options: ['Kajian', 'Pelatihan', 'Sosial', 'Organisasi'], gridSpan: 1 },
       { key: 'status', label: 'Status', type: 'select', options: ['upcoming', 'completed'], gridSpan: 1 },
       { key: 'date', label: 'Tanggal', type: 'date', required: true, gridSpan: 1 },
       { key: 'time', label: 'Waktu / Jam', type: 'text', placeholder: '08:00 - 11:30 WIB', gridSpan: 1 },
       { key: 'location', label: 'Lokasi', type: 'text', placeholder: 'Masjid Agung Baitussalam Purwokerto', gridSpan: 1 },
-      { key: 'speaker', label: 'Pemateri / Pembicara', type: 'text', placeholder: 'Ustadz...', gridSpan: 1 },
+      { key: 'speaker', label: 'Pemateri / Pembicara', type: 'text', placeholder: 'Ustadz...', gridSpan: 2 },
       { key: 'description', label: 'Deskripsi kegiatan', type: 'textarea', rows: 4, gridSpan: 2 },
       { key: 'image', label: 'Foto kegiatan', type: 'image', gridSpan: 2 },
     ],
-    defaults: { id: '', title: '', category: 'Kajian', date: new Date().toISOString().split('T')[0], time: '08:00 - 11:30 WIB', location: '', description: '', status: 'upcoming', speaker: '', image: '' },
+    defaults: { id: '', title: '', date: new Date().toISOString().split('T')[0], time: '08:00 - 11:30 WIB', location: '', description: '', status: 'upcoming', speaker: '', image: '' },
   },
   schools: {
     label: 'Sekolah anggota',
@@ -278,19 +276,16 @@ export default function ContentManager() {
             />
           </div>
 
-          {/* Category / Jenjang Select */}
-          {type !== 'events' && (
+          {/* Jenjang Select (khusus Sekolah Anggota) */}
+          {type === 'schools' && (
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="form-select-soft"
               style={{ width: 'auto', paddingBlock: '0.5rem', fontSize: '0.86rem' }}
             >
-              <option value="Semua">{type === 'schools' ? 'Semua jenjang' : 'Semua kategori'}</option>
-              {type === 'articles' && ['Motivasi', 'Ibadah', 'Kepemimpinan', 'Dakwah', 'Akhlak', 'Edukasi'].map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-              {type === 'schools' && ['SMA', 'SMK', 'MA'].map((c) => (
+              <option value="Semua">Semua jenjang</option>
+              {['SMA', 'SMK', 'MA'].map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
             </select>
@@ -332,8 +327,7 @@ export default function ContentManager() {
               {type === 'articles' && (
                 <tr>
                   <th>Judul</th>
-                  <th style={{ width: '140px' }}>Penulis</th>
-                  <th style={{ width: '130px' }}>Kategori</th>
+                  <th style={{ width: '160px' }}>Penulis</th>
                   <th style={{ width: '120px', textAlign: 'right' }}>Aksi</th>
                 </tr>
               )}
@@ -367,9 +361,6 @@ export default function ContentManager() {
                         </td>
                         <td style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
                           {item.author || 'Tim ROKABA'}
-                        </td>
-                        <td>
-                          <span className="badge-soft-brass">{item.category || 'Motivasi'}</span>
                         </td>
                       </>
                     )}
@@ -484,7 +475,6 @@ export default function ContentManager() {
                     {item.title || item.name}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
-                    {type === 'articles' && <span className="badge-soft-brass">{item.category || 'Motivasi'}</span>}
                     {type === 'events' && (() => {
                       const isDone = getEffectiveEventStatus(item) === 'completed';
                       return (
