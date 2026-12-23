@@ -47,7 +47,7 @@ export default function Settings() {
   const { user } = useAuth();
   const fileInputRef = useRef(null);
 
-  const [activeTab, setActiveTab] = useState('organisasi'); // 'organisasi' | 'kontak' | 'akun' | 'backup'
+  const [activeTab, setActiveTab] = useState('kontak'); // 'kontak' | 'akun' | 'backup'
   const [form, setForm] = useState({
     orgName: 'ROHIS Kabupaten Banyumas',
     period: '2025/2026',
@@ -195,7 +195,6 @@ export default function Settings() {
   };
 
   const navTabs = [
-    { id: 'organisasi', label: 'Organisasi', icon: Building2 },
     { id: 'kontak', label: 'Kontak', icon: Phone },
     { id: 'akun', label: 'Akun', icon: ShieldCheck },
     { id: 'backup', label: 'Backup', icon: Database },
@@ -300,7 +299,7 @@ export default function Settings() {
             Pengaturan
           </h1>
           <p className="text-secondary" style={{ fontSize: '0.88rem', marginTop: '0.2rem' }}>
-            Atur informasi organisasi, kontak, akun, dan backup data.
+            Atur kontak &amp; informasi organisasi, akun, dan backup data.
           </p>
         </div>
 
@@ -344,28 +343,40 @@ export default function Settings() {
 
         {/* Right Content Panel */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-          {/* TAB 1: ORGANISASI (Image 04 panel 4) */}
-          {activeTab === 'organisasi' && (
+          {/* TAB 1: KONTAK & INFORMASI ORGANISASI */}
+          {activeTab === 'kontak' && (
             <>
               <div className="admin-soft-card">
                 <div style={{ marginBottom: '1.25rem' }}>
                   <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
-                    Informasi organisasi
+                    Kontak &amp; Informasi Organisasi
                   </h3>
                   <p className="text-secondary" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>
-                    Informasi dasar organisasi yang ditampilkan di website.
+                    Informasi organisasi, narahubung, dan media sosial resmi yang ditampilkan di website.
                   </p>
                 </div>
 
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Nama organisasi</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={form.orgName}
-                    onChange={(e) => setForm({ ...form, orgName: e.target.value })}
-                    placeholder="ROHIS Kabupaten Banyumas"
-                  />
+                <div className="form-grid-2-soft">
+                  <div className="form-group-soft">
+                    <label className="form-label-soft">Nama organisasi</label>
+                    <input
+                      type="text"
+                      className="form-input-soft"
+                      value={form.orgName}
+                      onChange={(e) => setForm({ ...form, orgName: e.target.value })}
+                      placeholder="ROHIS Kabupaten Banyumas"
+                    />
+                  </div>
+                  <div className="form-group-soft">
+                    <label className="form-label-soft">Periode kepengurusan</label>
+                    <input
+                      type="text"
+                      className="form-input-soft"
+                      value={form.period}
+                      onChange={(e) => setForm({ ...form, period: e.target.value })}
+                      placeholder="2025/2026"
+                    />
+                  </div>
                 </div>
 
                 <div className="form-group-soft">
@@ -379,127 +390,64 @@ export default function Settings() {
                   />
                 </div>
 
+                <div className="form-grid-2-soft">
+                  <div className="form-group-soft">
+                    <label className="form-label-soft">Nomor WhatsApp</label>
+                    <input
+                      type="text"
+                      className="form-input-soft"
+                      value={form.whatsapp}
+                      onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+                      placeholder="+62 812-..."
+                    />
+                  </div>
+                  <div className="form-group-soft">
+                    <label className="form-label-soft">Nomor Telepon Sekretariat</label>
+                    <input
+                      type="text"
+                      className="form-input-soft"
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      placeholder="+62 812-..."
+                    />
+                  </div>
+                </div>
+
                 <div className="form-group-soft">
-                  <label className="form-label-soft">Periode kepengurusan</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={form.period}
-                    onChange={(e) => setForm({ ...form, period: e.target.value })}
-                    placeholder="2025/2026"
+                  <label className="form-label-soft">Alamat Sekretariat</label>
+                  <textarea
+                    rows={2}
+                    className="form-textarea-soft"
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    placeholder="Alamat kantor sekretariat..."
                   />
                 </div>
-              </div>
 
-              {/* Backup data box below on Organisasi tab matching Image 04 panel 4 */}
-              <div className="admin-soft-card">
-                <div style={{ marginBottom: '1rem' }}>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
-                    Backup data
-                  </h3>
-                  <p className="text-secondary" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>
-                    Unduh salinan data CMS atau pulihkan dari file backup.
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    onClick={handleExportBackup}
-                    className="btn btn-secondary-soft"
-                    style={{ gap: '0.45rem' }}
-                  >
-                    <Download size={15} /> Unduh backup
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="btn btn-secondary-soft"
-                    style={{ gap: '0.45rem' }}
-                  >
-                    <Upload size={15} /> Pulihkan backup
-                  </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".json"
-                    style={{ display: 'none' }}
-                    onChange={handleImportBackup}
-                  />
+                <div className="form-grid-2-soft">
+                  <div className="form-group-soft">
+                    <label className="form-label-soft">Link Instagram</label>
+                    <input
+                      type="text"
+                      className="form-input-soft"
+                      value={form.instagramUrl}
+                      onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
+                      placeholder="https://instagram.com/..."
+                    />
+                  </div>
+                  <div className="form-group-soft">
+                    <label className="form-label-soft">Link Kanal YouTube</label>
+                    <input
+                      type="text"
+                      className="form-input-soft"
+                      value={form.youtubeUrl}
+                      onChange={(e) => setForm({ ...form, youtubeUrl: e.target.value })}
+                      placeholder="https://youtube.com/..."
+                    />
+                  </div>
                 </div>
               </div>
             </>
-          )}
-
-          {/* TAB 2: KONTAK */}
-          {activeTab === 'kontak' && (
-            <div className="admin-soft-card">
-              <div style={{ marginBottom: '1.25rem' }}>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--pine-dark)', margin: 0 }}>
-                  Saluran kontak & sosial
-                </h3>
-                <p className="text-secondary" style={{ fontSize: '0.82rem', marginTop: '0.2rem' }}>
-                  Informasi narahubung dan media sosial resmi.
-                </p>
-              </div>
-
-              <div className="form-grid-2-soft">
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Nomor WhatsApp</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={form.whatsapp}
-                    onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-                    placeholder="+62 812-..."
-                  />
-                </div>
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Nomor Telepon Sekretariat</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    placeholder="+62 812-..."
-                  />
-                </div>
-              </div>
-
-              <div className="form-group-soft">
-                <label className="form-label-soft">Alamat Sekretariat</label>
-                <textarea
-                  rows={2}
-                  className="form-textarea-soft"
-                  value={form.address}
-                  onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  placeholder="Alamat kantor sekretariat..."
-                />
-              </div>
-
-              <div className="form-grid-2-soft">
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Link Instagram</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={form.instagramUrl}
-                    onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
-                    placeholder="https://instagram.com/..."
-                  />
-                </div>
-                <div className="form-group-soft">
-                  <label className="form-label-soft">Link Kanal YouTube</label>
-                  <input
-                    type="text"
-                    className="form-input-soft"
-                    value={form.youtubeUrl}
-                    onChange={(e) => setForm({ ...form, youtubeUrl: e.target.value })}
-                    placeholder="https://youtube.com/..."
-                  />
-                </div>
-              </div>
-            </div>
           )}
 
           {/* TAB 3: AKUN */}
@@ -597,6 +545,13 @@ export default function Settings() {
                   >
                     <Upload size={15} /> Pulihkan dari Backup (.json)
                   </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json"
+                    style={{ display: 'none' }}
+                    onChange={handleImportBackup}
+                  />
                 </div>
               </div>
 
