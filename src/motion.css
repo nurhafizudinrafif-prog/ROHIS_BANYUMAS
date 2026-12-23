@@ -364,4 +364,43 @@
       transform: translate3d(0, 0, 0) scale(1);
     }
   }
+
+  /* Mobile ultra-smooth compositor-only transitions (no shadow/blur animation repaints). */
+  @media (max-width: 900px), (pointer: coarse) {
+    .rk-site [data-rk-reveal] {
+      transform: translate3d(0, 14px, 0) scale(0.96);
+      transition:
+        opacity 360ms cubic-bezier(.22, 1, .36, 1),
+        transform 440ms cubic-bezier(.22, 1, .36, 1);
+      transition-delay: var(--rk-reveal-delay, 0ms);
+    }
+
+    .rk-site [data-rk-reveal="out"] {
+      transform: translate3d(0, 10px, 0) scale(0.965);
+      transition:
+        opacity 260ms cubic-bezier(.4, 0, .6, 1),
+        transform 300ms cubic-bezier(.4, 0, .6, 1);
+      transition-delay: 0ms;
+    }
+
+    .rk-site :is(.rk-btn-primary,.rk-btn-secondary,.rk-nav-link,.rk-mobile-toggle,.rk-mobile-link,
+      .rk-filter-pill,.rk-member-tab,.rk-carousel-arrow,.rk-member-scroll-arrow,.rk-lightbox-nav,
+      .rk-dialog-close,.rk-modal-close,.rk-school-card-v3,.rk-welcome-selector button,.rk-division-toggle) {
+      transition: transform 180ms cubic-bezier(.22, 1, .36, 1), opacity 180ms ease;
+    }
+
+    .rk-site :is(.rk-other-news-card-v3,.rk-article-card-v3,.rk-album-card,.rk-member-card,.rk-school-card-v3) {
+      transition: opacity 240ms ease, transform 240ms cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .rk-site .rk-lightbox-backdrop[data-closing="true"],
+    .rk-site .rk-dialog-backdrop[data-closing="true"] {
+      animation: rk-mobile-fade-out 260ms ease-out both;
+    }
+
+    @keyframes rk-mobile-fade-out {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+  }
 }
