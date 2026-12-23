@@ -10,7 +10,6 @@ import {
     CalendarDays,
     BookOpen,
     Image as ImageIcon,
-    MessageCircle,
     School,
     Users,
     Layers,
@@ -33,7 +32,6 @@ const EXPLORE_LINKS = [
     { to: '/articles', title: 'Artikel', description: 'Bacaan seputar ROHIS', icon: BookOpen },
     { to: '/gallery', title: 'Galeri', description: 'Dokumentasi kegiatan', icon: ImageIcon },
     { to: '/schools', title: 'ROHIS Anggota', description: 'Daftar sekolah anggota', icon: School },
-    { to: '/contact', title: 'Kontak', description: 'Hubungi pengurus', icon: MessageCircle },
 ];
 
 function ExploreLinks() {
