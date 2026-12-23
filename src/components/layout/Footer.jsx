@@ -48,7 +48,6 @@ export default function Footer() {
           >
             <Link to="/about">Tentang</Link>
             <Link to="/about#program">Program</Link>
-            <Link to="/schools">Sekolah</Link>
             <Link to="/articles">Artikel</Link>
             <Link to="/gallery">Galeri</Link>
             <a href={instagramUrl} target="_blank" rel="noopener noreferrer">
