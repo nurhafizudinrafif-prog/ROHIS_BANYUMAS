@@ -67,13 +67,7 @@ export default function AdminLayout() {
   const [toastMessage, setToastMessage] = useState(null);
   const dropdownRef = useRef(null);
 
-  const isEditorSekolah = user?.role === 'editor_sekolah';
-  const groups = isEditorSekolah
-    ? [
-        { label: SUMMARY_LINK.label, links: [SUMMARY_LINK] },
-        { label: SCHOOL_LINK.label, links: [SCHOOL_LINK] },
-      ]
-    : NAV_GROUPS;
+  const groups = NAV_GROUPS;
   const currentGroup = groups.find(group => group.links.some(link => link.path === location.pathname));
   const currentLink = currentGroup?.links.find(link => link.path === location.pathname)
     || [SUMMARY_LINK, SCHOOL_LINK].find(link => link.path === location.pathname);
@@ -195,15 +189,13 @@ export default function AdminLayout() {
                   <div style={{ padding: '0.45rem 0.75rem', borderBottom: '1px solid var(--border-subtle)', marginBottom: '0.2rem' }}>
                     <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--pine-dark)' }}>{user?.username}</div>
                     <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
-                      {user?.role === 'superadmin' ? 'Superadmin' : 'Editor Sekolah'}
+                      Superadmin
                     </div>
                   </div>
-                  {!isEditorSekolah && (
-                    <NavLink to="/settings" className="admin-user-dropdown-item" role="menuitem">
-                      <SettingsIcon size={14} />
-                      <span>Pengaturan Akun</span>
-                    </NavLink>
-                  )}
+                  <NavLink to="/settings" className="admin-user-dropdown-item" role="menuitem">
+                    <SettingsIcon size={14} />
+                    <span>Pengaturan Akun</span>
+                  </NavLink>
                   <button
                     type="button"
                     className="admin-user-dropdown-item logout"

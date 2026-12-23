@@ -68,13 +68,8 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem('rokaba_admin_token');
   }, []);
 
-  const isAuthorized = useCallback((module, schoolId) => {
-    if (!user) return false;
-    if (user.role === 'superadmin') return true;
-    if (user.role === 'editor_sekolah' && module === 'schools') {
-      return user.schoolId === schoolId;
-    }
-    return false;
+  const isAuthorized = useCallback(() => {
+    return !!user && user.role === 'superadmin';
   }, [user]);
 
   return (

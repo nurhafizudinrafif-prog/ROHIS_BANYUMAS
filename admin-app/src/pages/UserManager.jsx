@@ -39,8 +39,8 @@ export default function UserManager() {
     setEditing({
       id: `user-${Date.now()}`,
       username: '',
-      role: 'editor_sekolah',
-      schoolId: schools[0]?.id || '',
+      role: 'superadmin',
+      schoolId: '',
       lastLogin: null,
     });
     setPassword('');
@@ -49,7 +49,7 @@ export default function UserManager() {
   };
 
   const handleOpenEdit = (u) => {
-    setEditing({ ...u });
+    setEditing({ ...u, role: 'superadmin' });
     setPassword('');
     setIsNew(false);
     setModalOpen(true);
@@ -65,6 +65,7 @@ export default function UserManager() {
     const payload = {
       ...editing,
       username: editing.username.trim(),
+      role: 'superadmin',
     };
     if (password.trim()) {
       payload.password = password.trim();
@@ -90,8 +91,8 @@ export default function UserManager() {
   const confirmDelete = async () => {
     if (!deleteConfirmItem) return;
     const u = deleteConfirmItem;
-    if (u.role === 'superadmin') {
-      alert('Tidak bisa menghapus akun Super Admin');
+    if ((users || []).length <= 1) {
+      alert('Minimal harus tersisa 1 akun Super Admin');
       return;
     }
     const updated = (users || []).filter((item) => item.id !== u.id);
@@ -256,15 +257,12 @@ export default function UserManager() {
         })}
       </div>
 
-      {/* Role Permissions Summary Card (Image 10 Panel B) */}
+      {/* Role Permissions Summary Card */}
       <div
         className="admin-soft-card"
         style={{
           marginTop: '1.5rem',
           padding: '1.25rem 1.5rem',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
-          gap: '1.25rem',
         }}
       >
         <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
@@ -273,15 +271,6 @@ export default function UserManager() {
             <strong style={{ fontSize: '0.88rem', color: 'var(--pine-dark)' }}>Peran superadmin</strong>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.2rem', lineHeight: 1.45 }}>
               Akses penuh ke seluruh modul: Kelola Beranda, Agenda, Artikel, Galeri, Sekolah, Pengurus, Pengguna, Audit Log, dan Pengaturan.
-            </p>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-          <Users size={18} style={{ color: 'var(--accent-brass-dark)', flexShrink: 0, marginTop: '2px' }} />
-          <div>
-            <strong style={{ fontSize: '0.88rem', color: 'var(--pine-dark)' }}>Peran editor_sekolah</strong>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.2rem', lineHeight: 1.45 }}>
-              Akses terbatas untuk pengelolaan direktori sekolah sesuai afiliasi sekolah.
             </p>
           </div>
         </div>
@@ -339,15 +328,13 @@ export default function UserManager() {
                   </div>
 
                   <div className="form-group-soft">
-                    <label className="form-label-soft">Peran / Role *</label>
-                    <select
-                      className="form-select-soft"
-                      value={editing.role}
-                      onChange={(e) => setEditing({ ...editing, role: e.target.value })}
-                    >
-                      <option value="editor_sekolah">editor_sekolah (Pengelola Sekolah)</option>
-                      <option value="superadmin">superadmin (Akses Penuh)</option>
-                    </select>
+                    <label className="form-label-soft">Peran / Role</label>
+                    <input
+                      type="text"
+                      className="form-input-soft"
+                      value="superadmin (Akses Penuh)"
+                      readOnly
+                    />
                   </div>
                 </div>
 
@@ -387,7 +374,7 @@ export default function UserManager() {
               {/* Modal Sticky Footer */}
               <div className="modal-footer-responsive">
                 <div className="modal-footer-secondary">
-                  {!isNew && editing.role !== 'superadmin' && (
+                  {!isNew && (users || []).length > 1 && (
                     <button
                       type="button"
                       className="btn btn-secondary-soft"
